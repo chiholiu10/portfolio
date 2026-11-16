@@ -445,6 +445,19 @@ status that branch protection needs to require. A skipped specialist job means
 that the change detector found no affected files; failures and cancellations
 block the gate.
 
+```text
+Change detection
+  -> parallel web, Python, container and security checks
+  -> central quality gate
+  -> isolated Vercel staging deployment
+  -> runtime, security and accessibility validation
+  -> promotion of the tested artifact to production
+```
+
+The GitHub Actions summary visualizes this flow and reports the result of every
+gate. See [`docs/ci-cd-pipeline.md`](docs/ci-cd-pipeline.md) for what each check
+does and the practical value it adds.
+
 The main local quality suite is:
 
 ```bash
@@ -468,9 +481,10 @@ yarn security:deployment https://www.chiholiu.com
 yarn security:browser
 ```
 
-The browser test opens the built application in Chromium and fails on CSP
-violations. Browser-side Zod schemas run with JIT compilation disabled so that
-strict production CSP can remain enabled without allowing `eval`.
+The browser tests open the built application in Chromium and fail on CSP
+violations or WCAG A/AA violations in critical interfaces. Browser-side Zod
+schemas run with JIT compilation disabled so that strict production CSP can
+remain enabled without allowing `eval`.
 
 Dependabot checks Yarn, Python and GitHub Actions dependencies each week. It
 creates grouped update pull requests, while GitHub dependency review prevents
@@ -598,6 +612,7 @@ When changing architecture or operations:
 - [`docs/career-agent-history.md`](docs/career-agent-history.md): optional history, privacy and retention.
 - [`docs/matcher-reliability.md`](docs/matcher-reliability.md): matcher capacity, retries, fallbacks and recovery.
 - [`docs/matcher-evaluation.md`](docs/matcher-evaluation.md): reviewed cases, metrics, thresholds and evaluation commands.
+- [`docs/ci-cd-pipeline.md`](docs/ci-cd-pipeline.md): pipeline stages, responsibilities and engineering value.
 - [`docs/observability-architecture.md`](docs/observability-architecture.md): proposed OpenTelemetry/Grafana architecture.
 - [`docs/tools-content.md`](docs/tools-content.md): source and maintenance notes for tool content.
 
