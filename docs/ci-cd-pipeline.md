@@ -6,14 +6,29 @@ collects their results in one quality gate, validates one immutable artifact on
 an isolated Vercel deployment and only then promotes that artifact to
 production.
 
-```text
-Source change
-  -> affected-system detection
-  -> parallel quality, correctness, resilience and security checks
-  -> central quality gate
-  -> immutable deployment artifact
-  -> isolated staging validation
-  -> production promotion
+```mermaid
+flowchart TD
+  A[Source change] --> B[Affected-system detection]
+  B --> C[Web quality]
+  B --> D[Matcher correctness]
+  B --> E[Runtime resilience]
+  B --> F[CodeQL and Trivy]
+  B --> G[Container security]
+  B --> H[SonarCloud]
+  B --> I[Dependency review]
+  C --> J{Central quality gate}
+  D --> J
+  E --> J
+  F --> J
+  G --> J
+  H --> J
+  I --> J
+  J -->|Passed| K[Immutable Vercel artifact]
+  J -->|Failed| L[Release blocked]
+  K --> M[Isolated staging deployment]
+  M --> N[HTTPS, API, browser and accessibility checks]
+  N -->|Passed| O[Production promotion]
+  N -->|Failed| L
 ```
 
 ## Controls and value

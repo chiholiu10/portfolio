@@ -445,13 +445,22 @@ status that branch protection needs to require. A skipped specialist job means
 that the change detector found no affected files; failures and cancellations
 block the gate.
 
-```text
-Change detection
-  -> parallel web, Python, container and security checks
-  -> central quality gate
-  -> isolated Vercel staging deployment
-  -> runtime, security and accessibility validation
-  -> promotion of the tested artifact to production
+```mermaid
+flowchart LR
+  A[Source change] --> B[Change detection]
+  B --> C[Web quality]
+  B --> D[Python matcher]
+  B --> E[Containers]
+  B --> F[Security]
+  C --> G{Quality gate}
+  D --> G
+  E --> G
+  F --> G
+  G -->|Passed| H[Vercel staging]
+  G -->|Failed| I[Release blocked]
+  H --> J[Runtime, security and accessibility]
+  J -->|Passed| K[Production]
+  J -->|Failed| I
 ```
 
 The GitHub Actions summary visualizes this flow and reports the result of every
