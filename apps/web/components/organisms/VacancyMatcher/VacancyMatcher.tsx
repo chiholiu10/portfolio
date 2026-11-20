@@ -14,12 +14,22 @@ import {
   type VacancyMatch,
 } from "@portfolio/matcher-contracts";
 import { MatcherSurface } from "@/components/organisms/VacancyMatcher/VacancyMatcher.styles";
+import {
+  createEvidenceJourney,
+  type EvidenceJourney,
+} from "@/lib/evidence-journey";
+import {
+  clearEvidenceJourneyResult,
+  loadEvidenceJourneyResult,
+  saveEvidenceJourneyResult,
+} from "@/lib/evidence-journey-session";
 
 import type { HomeSections } from "@/lib/content-model";
 
 type VacancyMatcherProps = {
   data: HomeSections["vacancyMatcher"];
   compact?: boolean;
+  onJourneyChange?: (journey: EvidenceJourney | null) => void;
 };
 
 const evidenceStatusLabel = (
@@ -38,12 +48,17 @@ const requirementTitle = (requirement: string) => {
   return seniority ? `${seniority[1]}-level experience` : requirement;
 };
 
-export function VacancyMatcher({ data, compact = false }: VacancyMatcherProps) {
+export function VacancyMatcher({
+  data,
+  compact = false,
+  onJourneyChange,
+}: VacancyMatcherProps) {
   const [vacancy, setVacancy] = useState("");
   const [result, setResult] = useState<VacancyMatch | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const requestInFlight = useRef(false);
+  const shouldFocusResults = useRef(false);
   const resultsRef = useRef<HTMLDivElement>(null);
   const vacancyInputRef = useRef<HTMLTextAreaElement>(null);
   const reduceMotion = useReducedMotion();
@@ -53,6 +68,8 @@ export function VacancyMatcher({ data, compact = false }: VacancyMatcherProps) {
 
   useEffect(() => {
     if (!result) return;
+    if (!shouldFocusResults.current) return;
+    shouldFocusResults.current = false;
     const frame = requestAnimationFrame(() => {
       resultsRef.current?.scrollIntoView({
         behavior: reduceMotion ? "instant" : "smooth",
@@ -62,6 +79,18 @@ export function VacancyMatcher({ data, compact = false }: VacancyMatcherProps) {
     });
     return () => cancelAnimationFrame(frame);
   }, [result, reduceMotion]);
+
+  useEffect(() => {
+    const storedResult = loadEvidenceJourneyResult();
+    if (!storedResult) return;
+
+    const frame = requestAnimationFrame(() => {
+      setResult(storedResult);
+      onJourneyChange?.(createEvidenceJourney(storedResult));
+      if (compact) setFormVisible(true);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [compact, onJourneyChange]);
 
   useEffect(() => {
     if (!compact || !formVisible) return;
@@ -79,6 +108,8 @@ export function VacancyMatcher({ data, compact = false }: VacancyMatcherProps) {
     setPending(true);
     setError("");
     setResult(null);
+    clearEvidenceJourneyResult();
+    onJourneyChange?.(null);
     try {
       const response = await fetch("/api/vacancy-match", {
         method: "POST",
@@ -95,7 +126,11 @@ export function VacancyMatcher({ data, compact = false }: VacancyMatcherProps) {
         );
         return;
       }
-      setResult(matchResponseSchema.parse(payload));
+      const parsedResult = matchResponseSchema.parse(payload);
+      shouldFocusResults.current = true;
+      setResult(parsedResult);
+      saveEvidenceJourneyResult(parsedResult);
+      onJourneyChange?.(createEvidenceJourney(parsedResult));
     } catch (failure) {
       setError(
         failure instanceof Error && failure.name === "TimeoutError"
@@ -107,6 +142,32 @@ export function VacancyMatcher({ data, compact = false }: VacancyMatcherProps) {
       setPending(false);
     }
   }
+
+  const showProjectInPortfolio = (projectId: string) => {
+    const project = document.getElementById(`portfolio-project-${projectId}`);
+    if (!project) return;
+
+    project.scrollIntoView({
+      behavior: reduceMotion ? "instant" : "smooth",
+      block: "center",
+    });
+    project.focus({ preventScroll: true });
+  };
+
+  const startNewVacancy = () => {
+    setVacancy("");
+    setResult(null);
+    setError("");
+    clearEvidenceJourneyResult();
+    onJourneyChange?.(null);
+    requestAnimationFrame(() => {
+      vacancyInputRef.current?.scrollIntoView({
+        behavior: reduceMotion ? "instant" : "smooth",
+        block: "center",
+      });
+      vacancyInputRef.current?.focus({ preventScroll: true });
+    });
+  };
 
   return (
     <MatcherSurface id="vacancy-match" aria-labelledby="matcher-title">
@@ -169,6 +230,8 @@ export function VacancyMatcher({ data, compact = false }: VacancyMatcherProps) {
                 setVacancy(copy.example);
                 setResult(null);
                 setError("");
+                clearEvidenceJourneyResult();
+                onJourneyChange?.(null);
               }}
             >
               {copy.exampleButton}
@@ -187,6 +250,8 @@ export function VacancyMatcher({ data, compact = false }: VacancyMatcherProps) {
               setVacancy(event.target.value);
               setResult(null);
               setError("");
+              clearEvidenceJourneyResult();
+              onJourneyChange?.(null);
             }}
             placeholder={copy.placeholder}
             aria-describedby="matcher-privacy"
@@ -246,9 +311,34 @@ export function VacancyMatcher({ data, compact = false }: VacancyMatcherProps) {
             tabIndex={-1}
             aria-labelledby="matcher-results-title"
           >
-            <h3 className="matcher-result-title" id="matcher-results-title">
-              {result.matches.length ? copy.resultsTitle : copy.emptyTitle}
-            </h3>
+            <div className="matcher-results-heading">
+              <h3 className="matcher-result-title" id="matcher-results-title">
+                {result.matches.length ? copy.resultsTitle : copy.emptyTitle}
+              </h3>
+              <button
+                className="matcher-new-vacancy"
+                type="button"
+                onClick={startNewVacancy}
+              >
+                <svg
+                  className="matcher-new-vacancy-icon"
+                  width="17"
+                  height="17"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M20 11a8 8 0 1 0-2.34 5.66M20 4v7h-7"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                Check another vacancy
+              </button>
+            </div>
             <p className="matcher-note matcher-results-note">
               {result.mode === "ai" ? copy.aiNote : copy.keywordNote}{" "}
               {copy.comparisonNote}
@@ -340,14 +430,26 @@ export function VacancyMatcher({ data, compact = false }: VacancyMatcherProps) {
                               <div className="matcher-evidence-heading">
                                 <strong className="matcher-evidence-title">
                                   {evidence.projectTitle}
-                                </strong>{" "}
-                                <Link
-                                  className="matcher-evidence-link"
-                                  href={`/project/${evidence.projectId}`}
-                                  aria-label={`${copy.caseButton}: ${evidence.projectTitle}`}
-                                >
-                                  {copy.caseButton}
-                                </Link>
+                                </strong>
+                                <div className="matcher-evidence-actions">
+                                  <button
+                                    className="matcher-portfolio-link"
+                                    type="button"
+                                    onClick={() =>
+                                      showProjectInPortfolio(evidence.projectId)
+                                    }
+                                    aria-label={`Show in portfolio: ${evidence.projectTitle}`}
+                                  >
+                                    Show in portfolio
+                                  </button>
+                                  <Link
+                                    className="matcher-evidence-link"
+                                    href={`/project/${evidence.projectId}`}
+                                    aria-label={`${copy.caseButton}: ${evidence.projectTitle}`}
+                                  >
+                                    {copy.caseButton}
+                                  </Link>
+                                </div>
                               </div>
                               <p className="matcher-relevance">
                                 <span className="matcher-relevance-label">

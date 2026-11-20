@@ -174,6 +174,7 @@ export const MatcherSurface = styled.section.attrs({ className: "ui-section" })`
   .matcher-submit:focus-visible,
   .matcher-example:focus-visible,
   .matcher-evidence-link:focus-visible,
+  .matcher-portfolio-link:focus-visible,
   .matcher-verification-link:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 4px;
@@ -188,12 +189,52 @@ export const MatcherSurface = styled.section.attrs({ className: "ui-section" })`
     scroll-margin-top: 100px;
     margin-top: 32px;
   }
+  .matcher-results-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
   .matcher-result-title {
     font-size: 22px;
     font-weight: 600;
     margin: 0;
     line-height: 1.4;
   }
+  .matcher-new-vacancy {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 9px 13px;
+    border: 1px solid rgba(var(--accent-rgb), 0.32);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.88);
+    color: var(--accent);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .matcher-new-vacancy-icon {
+    flex: 0 0 auto;
+  }
+  .matcher-new-vacancy:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  ${breakpoint.sm`
+    .matcher-results-heading {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .matcher-new-vacancy {
+      flex: 0 0 auto;
+    }
+  `}
   .matcher-results-note {
     margin: 8px 0 22px;
   }
@@ -355,6 +396,25 @@ export const MatcherSurface = styled.section.attrs({ className: "ui-section" })`
     color: var(--text-heading);
     font-size: 14px;
   }
+  .matcher-evidence-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+  .matcher-portfolio-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-body);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    text-decoration: underline;
+    text-decoration-style: dotted;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
   .matcher-evidence-link {
     color: var(--accent);
     font-size: 12px;
@@ -411,6 +471,7 @@ export const MatcherSurface = styled.section.attrs({ className: "ui-section" })`
     .matcher-input,
     .matcher-submit,
     .matcher-evidence-link,
+    .matcher-portfolio-link,
     .matcher-verification-link {
       transition: none;
     }

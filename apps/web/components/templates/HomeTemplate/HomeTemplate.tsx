@@ -12,6 +12,9 @@ import { Navbar } from "@/components/organisms/Navbar/Navbar";
 import { Portfolio } from "@/components/organisms/Portfolio/Portfolio";
 import { Tools } from "@/components/organisms/Tools/Tools";
 import { createPortfolioProjects } from "@/lib/portfolio-projects";
+import type { EvidenceJourney } from "@/lib/evidence-journey";
+import { clearEvidenceJourneyResult } from "@/lib/evidence-journey-session";
+import { useState } from "react";
 
 export type HomeTemplateProps = {
   sections: HomeSections;
@@ -19,6 +22,8 @@ export type HomeTemplateProps = {
 };
 
 export function HomeTemplate({ sections, isProduction }: HomeTemplateProps) {
+  const [evidenceJourney, setEvidenceJourney] =
+    useState<EvidenceJourney | null>(null);
   const contactSection = sections.contact?.section;
   const showCareerAgent = isProduction
     ? contactSection?.showCareerAgentInProduction === true
@@ -34,10 +39,21 @@ export function HomeTemplate({ sections, isProduction }: HomeTemplateProps) {
       <Navbar data={sections.navbar} />
       <Banner data={sections.banner} />
       <Introduction data={sections.introduction} />
-      <VacancyMatcher data={sections.vacancyMatcher} compact />
+      <VacancyMatcher
+        data={sections.vacancyMatcher}
+        compact
+        onJourneyChange={setEvidenceJourney}
+      />
       <HowIWork data={sections.howIWork} />
       <Inspiration data={sections.inspiration} />
-      <Portfolio data={sections.portfolio} />
+      <Portfolio
+        data={sections.portfolio}
+        evidenceJourney={evidenceJourney}
+        onClearEvidenceJourney={() => {
+          clearEvidenceJourneyResult();
+          setEvidenceJourney(null);
+        }}
+      />
       <Tools data={sections.tools} />
       <Contact data={sections.contact} />
       <Footer data={sections.footer} />
