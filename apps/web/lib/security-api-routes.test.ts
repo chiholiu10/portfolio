@@ -7,6 +7,9 @@ import contactHandler, { config as contactConfig } from "../pages/api/contact";
 import vacancyMatchHandler, {
   config as vacancyMatchConfig,
 } from "../pages/api/vacancy-match";
+import vacancyExtractHandler, {
+  config as vacancyExtractConfig,
+} from "../pages/api/vacancy-extract";
 
 type ApiHandler = (
   request: NextApiRequest,
@@ -17,6 +20,7 @@ const handlers: Array<[string, ApiHandler]> = [
   ["contact", contactHandler as ApiHandler],
   ["career agent", careerAgentHandler as ApiHandler],
   ["vacancy matcher", vacancyMatchHandler as ApiHandler],
+  ["vacancy document extraction", vacancyExtractHandler as ApiHandler],
 ];
 
 const request = ({
@@ -79,5 +83,6 @@ describe("API request size limits", () => {
     expect(contactConfig.api.bodyParser.sizeLimit).toBe("8kb");
     expect(careerAgentConfig.api.bodyParser.sizeLimit).toBe("4kb");
     expect(vacancyMatchConfig.api.bodyParser.sizeLimit).toBe("16kb");
+    expect(vacancyExtractConfig.api.bodyParser.sizeLimit).toBe("4mb");
   });
 });
