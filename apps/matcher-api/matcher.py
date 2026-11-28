@@ -79,9 +79,14 @@ def _select_complementary_matches(
 def match_vacancy(vacancy: str, projects: list[dict]) -> dict:
     """Match vacancy requirements to explicitly verified project claims."""
     normalized_vacancy = normalize_vacancy(vacancy)
-    extracted_requirements, mode = extract_requirements(normalized_vacancy)
+    extraction = extract_requirements(normalized_vacancy)
+    if len(extraction) == 2:
+        extracted_requirements, mode = extraction
+        unclassified_tools = []
+    else:
+        extracted_requirements, unclassified_tools, mode = extraction
     requirement_details = classify_requirements(
-        normalized_vacancy, extracted_requirements
+        normalized_vacancy, extracted_requirements, unclassified_tools
     )
     requirements = [item["name"] for item in requirement_details]
     ranked = [

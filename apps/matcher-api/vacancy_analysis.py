@@ -91,10 +91,27 @@ def _work_arrangement_detail(vacancy: str) -> dict | None:
     return {"name": f"Work arrangement: {detail}", "category": "work-arrangement", "priority": "must-have", "detail": detail}
 
 
-def classify_requirements(vacancy: str, requirements: list[str]) -> list[dict]:
+def classify_requirements(
+    vacancy: str,
+    requirements: list[str],
+    unclassified_tools: list[dict] | None = None,
+) -> list[dict]:
     """Add category and priority metadata without inventing requirements."""
     details = _skill_details(vacancy, requirements)
     details.extend(_constraint_details(vacancy, details))
     if arrangement := _work_arrangement_detail(vacancy):
         details.append(arrangement)
+    existing_names = {item["name"].lower() for item in details}
+    for tool in unclassified_tools or []:
+        name = str(tool.get("name", "")).strip()[:200]
+        source_text = str(tool.get("sourceText", "")).strip()[:500]
+        if not name or not source_text or name.lower() in existing_names:
+            continue
+        details.append({
+            "name": name,
+            "category": "unclassified",
+            "priority": "must-have",
+            "sourceText": source_text,
+        })
+        existing_names.add(name.lower())
     return details[:30]

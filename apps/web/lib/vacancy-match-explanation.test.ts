@@ -278,4 +278,28 @@ describe("vacancy match explanations", () => {
       ],
     });
   });
+
+  it("keeps unclassified requirements visible for manual review", () => {
+    const [analysis] = buildRequirementAnalysis({
+      mode: "ai",
+      requirements: ["Experience presenting to executive stakeholders"],
+      requirementDetails: [
+        {
+          name: "Experience presenting to executive stakeholders",
+          category: "unclassified",
+          priority: "must-have",
+          sourceText: "Experience presenting to executive stakeholders",
+        },
+      ],
+      missing: [],
+      matches: [],
+    });
+
+    expect(analysis).toEqual({
+      requirement: "Experience presenting to executive stakeholders",
+      status: "manual-review",
+      confidence: 0,
+      evidence: [],
+    });
+  });
 });

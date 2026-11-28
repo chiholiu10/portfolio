@@ -215,6 +215,43 @@ class MatcherTests(unittest.TestCase):
             "AI", detect_evidence_skills("Used Gemini with validated structured output")
         )
 
+    @patch(
+        "matcher.extract_requirements",
+        return_value=(
+            ["React"],
+            [
+                {
+                    "name": "Terraform",
+                    "sourceText": "Experience with Terraform is required",
+                },
+                {
+                    "name": "Datadog",
+                    "sourceText": "Knowledge of Datadog monitoring",
+                },
+            ],
+            "ai",
+        ),
+    )
+    def test_keeps_unknown_developer_tools_for_manual_review(self, _extract):
+        result = match_vacancy(
+            """You'll bring
+            - React experience
+            - Experience with Terraform is required
+            - Knowledge of Datadog monitoring
+            """,
+            [project("react-case", "React case", ["React"])],
+        )
+
+        unclassified = [
+            item
+            for item in result["requirementDetails"]
+            if item["category"] == "unclassified"
+        ]
+        self.assertEqual(len(unclassified), 2)
+        self.assertTrue(all(item["sourceText"] for item in unclassified))
+        self.assertEqual({item["name"] for item in unclassified}, {"Terraform", "Datadog"})
+        self.assertIn("React", result["requirements"])
+
 
 if __name__ == "__main__":
     unittest.main()

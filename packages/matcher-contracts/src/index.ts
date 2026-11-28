@@ -17,9 +17,11 @@ export const requirementDetailSchema = z.object({
     "experience",
     "language",
     "work-arrangement",
+    "unclassified",
   ]),
   priority: z.enum(["must-have", "nice-to-have", "context"]),
   detail: z.string().max(200).optional(),
+  sourceText: z.string().min(1).max(500).optional(),
 });
 export const matcherServiceResponseSchema = z.object({
   mode: z.enum(["ai", "keywords"]),
@@ -62,6 +64,7 @@ export const requirementAnalysisSchema = z.object({
     "missing",
     "not-assessed",
     "profile-match",
+    "manual-review",
   ]),
   confidence: z.number().int().min(0).max(100),
   evidence: z.array(requirementEvidenceSchema).max(3),

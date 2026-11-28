@@ -53,10 +53,12 @@ const evidenceConfidence = (
 
 const evidenceStatus = (
   isProfileConstraint: boolean,
+  isManualReview: boolean,
   verifiedCount: number,
   transferableCount: number,
   hasProfileMatch = false,
 ) => {
+  if (isManualReview) return "manual-review" as const;
   if (hasProfileMatch) return "profile-match" as const;
   if (isProfileConstraint) return "not-assessed" as const;
   if (verifiedCount > 0) return "verified" as const;
@@ -127,6 +129,7 @@ export const buildRequirementAnalysis = (
       ["seniority", "experience", "language", "work-arrangement"].includes(
         detail.category,
       );
+    const isManualReview = detail?.category === "unclassified";
     const profileEvidence = detail
       ? profileMatch(detail.category, detail.detail, candidateProfile)
       : undefined;
@@ -165,6 +168,7 @@ export const buildRequirementAnalysis = (
       requirement,
       status: evidenceStatus(
         Boolean(isProfileConstraint),
+        isManualReview,
         verifiedCount,
         transferableCount,
         Boolean(profileEvidence),
