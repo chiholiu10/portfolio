@@ -78,6 +78,13 @@ test("a verified match creates an accessible personalized evidence journey", asy
   await expect(prioritizedProject).toBeFocused();
 
   await prioritizedProject.getByRole("link").click();
+  const projectPreview = page.getByRole("dialog", {
+    name: "Momants.ai Agent mobile project preview",
+  });
+  await expect(projectPreview).toBeVisible();
+  await projectPreview
+    .getByRole("link", { name: "Open full case study" })
+    .click();
   await expect(page).toHaveURL(/\/project\/momants-ai-agent/);
   await page.goBack({ waitUntil: "networkidle" });
 
