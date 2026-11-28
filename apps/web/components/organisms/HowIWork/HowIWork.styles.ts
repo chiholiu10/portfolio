@@ -29,7 +29,7 @@ export const HowIWorkKicker = styled(Eyebrow)`
 export const HowIWorkTitle = styled.h2.attrs({ className: "ui-h2" })`
   max-inline-size: 700px;
   margin: 0 0 22px;
-  color: var(--text-heading);
+  color: var(--text-display);
   font-size: var(--font-section);
   font-weight: 600;
   line-height: 1.18;
@@ -62,7 +62,7 @@ export const HowIWorkStep = styled(m.li).attrs({ className: "ui-li" })`
   align-items: start;
   gap: 18px;
   min-width: 0;
-  --step-color: #14213d;
+  --step-color: #dbe7ff;
   > .step-icon {
     grid-column: 1;
     grid-row: 1;
@@ -99,13 +99,14 @@ export const HowIWorkIcon = styled(m.span).attrs({ className: "ui-span" })`
   width: 44px;
   height: 44px;
   margin-bottom: 0;
-  border: 1px solid rgba(20, 33, 61, 0.1);
+  border: 1px solid rgba(120, 167, 255, 0.28);
   border-radius: 12px;
-  color: var(--step-color);
-  background: linear-gradient(145deg, #ffffff, #f3f6fc);
+  color: #9fc2ff;
+  background: linear-gradient(145deg, #131b2a, #0a101a);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 4px 12px rgba(20, 33, 61, 0.06);
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 4px 12px rgba(0, 0, 0, 0.24),
+    0 0 20px rgba(var(--accent-rgb), 0.1);
   z-index: 1;
   box-sizing: border-box;
   :where(.ui-svg) {
@@ -156,7 +157,11 @@ export const HowIWorkConnector = styled(m.span).attrs({ className: "ui-span" })`
   left: 21.5px;
   width: 1px;
   height: calc(100% + 36px);
-  background: rgba(20, 33, 61, 0.25);
+  background: linear-gradient(
+    rgba(120, 167, 255, 0.08),
+    rgba(120, 167, 255, 0.46),
+    rgba(120, 167, 255, 0.08)
+  );
   transform-origin: top;
   pointer-events: none;
   ${breakpoint.md`

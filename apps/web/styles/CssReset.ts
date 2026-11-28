@@ -35,10 +35,16 @@ export const CSSreset = createGlobalStyle`
     --accent-rgb: 36, 92, 224;
     --accent-warm: #ffb49d;
     --accent-lilac: #c2b1ff;
-    --surface: #ffffff;
-    --text-heading: #14213d;
-    --text-body: #40506b;
-    --text-muted: #53647e;
+    --surface: #0b1424;
+    --surface-panel: #101c30;
+    --surface-raised: #172742;
+    --border-subtle: rgba(120, 167, 255, 0.18);
+    --glow-blue: rgba(63, 126, 255, 0.2);
+    --text-display: #c9dcff;
+    --text-eyebrow: #72b8ff;
+    --text-heading: #ffffff;
+    --text-body: rgba(255, 255, 255, 0.76);
+    --text-muted: rgba(255, 255, 255, 0.58);
     --font-hero: clamp(40px, 4.5vw, 64px);
     --font-section: clamp(30px, 3.8vw, 44px);
     --font-subheading: 20px;
@@ -63,8 +69,8 @@ export const CSSreset = createGlobalStyle`
     overflow-x: hidden;
     font-family: ${theme.typoGraphy.fonts.body};
     max-inline-size: 100vw;
-    color: #14213d;
-    background: #fbfcff;
+    color: var(--text-heading);
+    background: linear-gradient(145deg, #08101d 0%, #0d1a2d 52%, #09111f 100%);
   }
   #__next {
     position: relative;

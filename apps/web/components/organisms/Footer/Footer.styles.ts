@@ -1,26 +1,4 @@
-import { breakpoint } from "@/styles/Breakpoint";
-import styled, { css } from "styled-components";
-
-const LineColor = css`
-  content: "";
-  position: absolute;
-  top: 0;
-  height: 1px;
-  width: calc(100% - 40px);
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(var(--accent-rgb), 0.2),
-    rgba(99, 102, 241, 0.12),
-    transparent
-  );
-  box-shadow:
-    0 0 60px rgba(var(--accent-rgb), 0.1),
-    inset 0 0 60px rgba(var(--accent-rgb), 0.05);
-  ${breakpoint.xl`
-    width: min(1120px, calc(100% - 64px));
-  `}
-`;
+import styled from "styled-components";
 
 export const FooterComponent = styled.footer.attrs({ className: "ui-footer" })`
   display: flex;
@@ -28,11 +6,6 @@ export const FooterComponent = styled.footer.attrs({ className: "ui-footer" })`
   justify-content: center;
   padding: 16px 20px;
   position: relative;
-  &::before {
-    ${LineColor}
-    left: 50%;
-    transform: translateX(-50%);
-  }
 `;
 
 export const FooterText = styled.p.attrs({ className: "ui-p" })`

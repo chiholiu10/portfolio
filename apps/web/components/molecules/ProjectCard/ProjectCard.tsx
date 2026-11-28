@@ -15,11 +15,18 @@ export const ProjectCard = ({
   project,
   evidence,
   isEvidenceJourneyActive = false,
+  visualEffect = "none",
+  onProjectPreview,
 }: {
   project: PortfolioProject;
   extraText?: string | null;
   evidence?: ProjectEvidenceSummary;
   isEvidenceJourneyActive?: boolean;
+  visualEffect?: "cinematic" | "none";
+  onProjectPreview?: (
+    project: PortfolioProject,
+    trigger: HTMLAnchorElement,
+  ) => boolean;
 }) => {
   const requirementCount = evidence?.requirements.length ?? 0;
 
@@ -29,14 +36,29 @@ export const ProjectCard = ({
       tabIndex={-1}
       $isHighlighted={Boolean(evidence)}
       $isDeemphasized={isEvidenceJourneyActive && !evidence}
+      $visualEffect={visualEffect}
     >
       <Link
         className="ui-a"
         href={`/project/${project.id}`}
         aria-label={`View ${project.title}`}
         style={{ display: "block" }}
+        onClick={(event) => {
+          if (
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          ) {
+            return;
+          }
+          if (onProjectPreview?.(project, event.currentTarget)) {
+            event.preventDefault();
+          }
+        }}
       >
-        <PortfolioBlock>
+        <PortfolioBlock $visualEffect={visualEffect}>
           <PortfolioImage
             src={project.imageUrl}
             alt={`${project.title} frontend project`}

@@ -33,6 +33,7 @@ export const ProjectHero = styled.header.attrs({ className: "ui-header" })`
   max-inline-size: 920px;
   :where(.ui-h1) {
     margin: 0 0 28px;
+    color: var(--text-display);
     font-size: var(--font-hero);
     font-weight: 600;
     line-height: 1.12;
@@ -121,7 +122,14 @@ export const ProjectSection = styled.section.attrs({ className: "ui-section" })`
   padding: 28px 0;
   border-bottom: 1px solid rgba(var(--accent-rgb), 0.12);
   scroll-margin-top: 112px;
-  :where(.ui-h2),
+  :where(.ui-h2) {
+    margin: 0;
+    color: var(--text-display);
+    font-size: var(--font-subheading);
+    font-weight: 650;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+  }
   :where(.ui-h3) {
     margin: 0;
     color: var(--text-heading);
@@ -212,6 +220,7 @@ export const AdditionalProject = styled.section.attrs({
   border-top: 2px solid rgba(var(--accent-rgb), 0.2);
   > :where(.ui-h2) {
     margin: 0 0 20px;
+    color: var(--text-display);
     font-size: var(--font-section);
     font-weight: 600;
     line-height: 1.2;

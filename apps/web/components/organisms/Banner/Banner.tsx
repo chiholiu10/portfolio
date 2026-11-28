@@ -63,6 +63,7 @@ export const Banner = ({ data }: BannerProps) => {
             ease: premiumEase,
           }}
         >
+          <span className="hero-visual-orbit" aria-hidden="true" />
           <BannerLogo />
         </HeroVisual>
       </Hero>

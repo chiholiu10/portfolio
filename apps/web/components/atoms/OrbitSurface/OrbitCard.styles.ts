@@ -5,12 +5,12 @@ export const OrbitSurface = styled.article.attrs({ className: "ui-article" })<{
 }>`
   position: relative;
   overflow: hidden;
-  border: 1px solid rgba(91, 128, 144, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 26px;
-  background: linear-gradient(160deg, #fff 35%, #f1f7f9);
+  background: linear-gradient(160deg, #111824 35%, #0b111b);
   box-shadow:
-    0 12px 32px rgba(20, 33, 61, 0.08),
-    inset 0 1px 0 #fff;
+    0 12px 32px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
   transition:
     transform 260ms ease,
     border-color 260ms ease;

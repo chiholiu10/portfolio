@@ -23,19 +23,19 @@ export const NavbarInnerComponent = styled.div.attrs({ className: "ui-div" })`
   padding: 4px 12px;
   position: relative;
   isolation: isolate;
-  border: 1px solid rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 18px;
   background: linear-gradient(
     105deg,
-    rgba(250, 251, 252, 0.94) 0%,
-    rgba(241, 247, 255, 0.9) 45%,
-    rgba(220, 235, 255, 0.9) 100%
+    rgba(15, 21, 34, 0.94) 0%,
+    rgba(10, 17, 30, 0.92) 45%,
+    rgba(15, 31, 58, 0.92) 100%
   );
   backdrop-filter: blur(20px);
   box-shadow:
     0 8px 28px rgba(20, 33, 61, 0.1),
-    inset 0 1px 2px rgba(255, 255, 255, 0.9),
-    inset 0 -1px 2px rgba(255, 255, 255, 0.45);
+    inset 0 1px 2px rgba(255, 255, 255, 0.12),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.04);
   .nav-links {
     display: flex;
     gap: 12px;
@@ -47,7 +47,7 @@ export const NavbarInnerComponent = styled.div.attrs({ className: "ui-div" })`
     min-height: 40px;
     padding: 0 10px;
     border-radius: 10px;
-    color: #34435e;
+    color: rgba(255, 255, 255, 0.76);
     font-size: 12px;
     font-weight: 600;
     text-decoration: none;
@@ -58,8 +58,8 @@ export const NavbarInnerComponent = styled.div.attrs({ className: "ui-div" })`
       transition: none;
     }
     &:hover {
-      background: rgba(30, 66, 83, 0.08);
-      color: #102a39;
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
     }
     &:last-child {
       color: #fff;

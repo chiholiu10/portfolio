@@ -13,11 +13,17 @@ export const ToolsBlock = styled(OrbitSurface)`
   height: 72px;
   padding: 12px 14px;
   border-radius: 16px;
-  background: #ffffff;
-  border-color: rgba(var(--accent-rgb), 0.1);
+  background:
+    radial-gradient(
+      circle at 100% 0,
+      rgba(var(--accent-rgb), 0.12),
+      transparent 46%
+    ),
+    #111824;
+  border-color: rgba(120, 167, 255, 0.16);
   box-shadow:
-    inset 0 1px 0 #fff,
-    0 3px 10px rgba(20, 33, 61, 0.04);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 3px 10px rgba(0, 0, 0, 0.24);
   &:hover {
     transform: translateY(-2px);
     border-color: rgba(var(--accent-rgb), 0.26);
@@ -30,10 +36,16 @@ export const ToolsCategory = styled.section.attrs({ className: "ui-section" })`
   max-inline-size: 1120px;
   margin: 18px auto 0;
   padding: clamp(20px, 3vw, 28px);
-  border: 1px solid rgba(var(--accent-rgb), 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 22px;
-  background: linear-gradient(135deg, #ffffff, #f0f5ff);
-  box-shadow: inset 0 1px 0 #fff;
+  background:
+    radial-gradient(
+      circle at 92% 8%,
+      rgba(var(--accent-rgb), 0.12),
+      transparent 34%
+    ),
+    linear-gradient(135deg, #0d1420, #101b2c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   &:first-child {
     margin-top: 0;
   }

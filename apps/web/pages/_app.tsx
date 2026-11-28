@@ -1,6 +1,5 @@
 import Head from "next/head";
 import { RevealSessionProvider } from "@/components/atoms/Motion/RevealSession";
-import { AmbientBackground } from "@/components/atoms/AmbientBackground/AmbientBackground";
 import type { AppProps } from "next/app";
 import { ThemeProvider } from "styled-components";
 import { CSSreset } from "@/styles/CssReset";
@@ -22,7 +21,6 @@ const MyApp = ({ Component, pageProps }: AppProps) => {
       <LazyMotion features={loadMotionFeatures} strict>
         <ThemeProvider theme={theme}>
           <CSSreset />
-          <AmbientBackground />
           <RevealSessionProvider>
             <Component {...pageProps} />
           </RevealSessionProvider>

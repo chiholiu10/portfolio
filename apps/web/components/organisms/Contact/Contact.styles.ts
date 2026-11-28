@@ -12,7 +12,7 @@ export const ContactBlock = styled.div.attrs({ className: "ui-div" })`
 `;
 
 export const ContactBlockAnchor = styled.a.attrs({ className: "ui-a" })`
-  color: var(--accent);
+  color: #8fc0ff;
   font-size: 36px;
   display: flex;
   cursor: pointer;
@@ -27,8 +27,7 @@ export const ContactBlockAnchor = styled.a.attrs({ className: "ui-a" })`
     width: 56px;
     height: 56px;
   `}
-  box-shadow: 0 8px 24px rgba(20, 33, 61, 0.10);
-  border: 1px solid rgba(20, 33, 61, 0.1);
+  border: 1px solid rgba(120, 167, 255, 0.4);
   &::after {
     pointer-events: none;
     position: absolute;
@@ -62,11 +61,11 @@ export const ContactBlockAnchor = styled.a.attrs({ className: "ui-a" })`
         box-shadow 300ms ease,
         transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
       &:hover {
-        color: #1947b5;
-        border-color: rgba(var(--accent-rgb), 0.22);
+        color: #ffffff;
+        border-color: rgba(120, 205, 255, 0.8);
         box-shadow:
-          0 12px 30px rgba(20, 33, 61, 0.14),
-          0 0 24px rgba(var(--accent-rgb), 0.12);
+          0 14px 34px rgba(0, 0, 0, 0.42),
+          0 0 30px rgba(var(--accent-rgb), 0.38);
         transform: translateY(-3px);
       }
       &:active {
@@ -129,7 +128,7 @@ export const ContactHeader = styled.header.attrs({ className: "ui-header" })`
   }
   :where(.ui-h2) {
     margin: 16px 0 20px;
-    color: var(--text-heading);
+    color: var(--text-display);
     font-size: var(--font-section);
     line-height: 1.12;
     letter-spacing: -0.065em;
@@ -161,11 +160,18 @@ export const ContactForm = styled(m.form).attrs({ className: "ui-form" })`
   background:
     radial-gradient(
       circle at 100% 0,
-      rgba(var(--accent-rgb), 0.12),
+      rgba(var(--accent-rgb), 0.22),
+      transparent 38%
+    ),
+    radial-gradient(
+      circle at 0 100%,
+      rgba(71, 220, 255, 0.08),
       transparent 34%
     ),
-    rgba(255, 255, 255, 0.94);
-  box-shadow: 0 30px 90px rgba(20, 33, 61, 0.1);
+    rgba(15, 24, 39, 0.96);
+  box-shadow:
+    0 30px 90px rgba(0, 0, 0, 0.3),
+    0 0 40px rgba(var(--accent-rgb), 0.06);
   ${breakpoint.lg`
     backdrop-filter: blur(20px);
   `}
@@ -186,7 +192,7 @@ export const Field = styled.div.attrs({ className: "ui-div" })<{
   flex-direction: column;
   gap: 9px;
   :where(.ui-label) {
-    color: #34435e;
+    color: rgba(255, 255, 255, 0.82);
     font-size: var(--font-label);
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -203,11 +209,11 @@ export const Field = styled.div.attrs({ className: "ui-div" })<{
     box-sizing: border-box;
     min-width: 0;
     width: 100%;
-    border: 1px solid #a8bce5;
+    border: 1px solid rgba(120, 167, 255, 0.32);
     border-radius: 12px;
     outline: 0;
     color: var(--text-heading) !important;
-    background: #f0f5ff;
+    background: #090f1a;
     font: inherit;
     transition:
       border-color 180ms ease,

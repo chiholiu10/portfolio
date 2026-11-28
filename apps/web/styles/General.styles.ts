@@ -3,21 +3,20 @@ import { breakpoint } from "@/styles/Breakpoint";
 import theme from "@/styles/Theme";
 
 export const AIGlassMorph = css`
-  background: rgba(255, 255, 255, 0.8);
+  background:
+    radial-gradient(
+      circle at 78% 18%,
+      rgba(var(--accent-rgb), 0.18),
+      transparent 52%
+    ),
+    rgba(15, 24, 39, 0.94);
   backdrop-filter: blur(24px);
   border-radius: 12px;
+  border: 1px solid rgba(120, 167, 255, 0.36);
   box-shadow:
-    0 20px 40px -15px rgba(23, 51, 65, 0.12),
-    0 0 30px -5px rgba(var(--accent-rgb), 0.2);
-  background: rgba(230, 241, 245, 0.9);
-  /* Rand licht feller op bij hover (Cyaan/Blauw) */
-  border: 1px solid rgba(var(--accent-rgb), 0.5);
-  /* De blauwe AI-glow wordt intenser */
-  box-shadow:
-    0 20px 40px -5px rgba(23, 51, 65, 0.12),
-    0 0 35px 2px rgba(var(--accent-rgb), 0.25);
-  /* Optioneel: lift het blokje een heel klein beetje omhoog */
-  transform: translateY(-2px);
+    0 18px 40px -12px rgba(0, 0, 0, 0.55),
+    0 0 28px rgba(var(--accent-rgb), 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 `;
 
 interface ComponentSectionProps {
@@ -32,6 +31,8 @@ export const ComponentSection = styled.section.attrs({
   overflow-x: hidden;
   padding-bottom: 150px;
   position: relative;
+  background: transparent;
+  color: var(--text-body);
   &.bannerComponent {
     :where(.ui-svg) {
       width: min(100%, 850px);
@@ -90,7 +91,7 @@ export const HeaderGeneral = `
   letter-spacing: -0.025em;
   text-align: center;
   padding: 20px 20px 0;
-  color: var(--text-heading);
+  color: var(--text-display);
   text-wrap: balance;
   text-shadow: 0 0 36px rgba(var(--accent-rgb), 0.07);
 `;

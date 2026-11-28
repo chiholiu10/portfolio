@@ -69,7 +69,7 @@ const NotFoundCopy = styled(m.div).attrs({ className: "ui-div" })`
   .error-heading {
     max-inline-size: 13ch;
     margin: 0;
-    color: var(--text-heading);
+    color: var(--text-display);
     font-size: clamp(46px, 14vw, 76px);
     font-weight: 620;
     line-height: 0.98;

@@ -8,10 +8,14 @@ export const PortfolioImage = styled(Image).attrs({ className: "ui-img" })`
   display: flex;
   flex-direction: row;
   aspect-ratio: 16 / 9;
+  transition: filter 500ms ease;
 `;
 
-export const PortfolioBlock = styled.div.attrs({ className: "ui-div" })`
+export const PortfolioBlock = styled.div.attrs({ className: "ui-div" })<{
+  $visualEffect?: "cinematic" | "none";
+}>`
   position: relative;
+  isolation: isolate;
   max-inline-size: 100%;
   width: 100%;
   height: auto;
@@ -19,32 +23,141 @@ export const PortfolioBlock = styled.div.attrs({ className: "ui-div" })`
   flex-direction: row;
   margin: 0;
   aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: transparent;
+
+  ${({ $visualEffect }) =>
+    $visualEffect === "cinematic" &&
+    `
+      border-radius: 24px;
+      border: 0;
+      background: #101a2c;
+      box-shadow: none;
+
+      .ui-img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 24px;
+        filter: brightness(0.98) saturate(1.04) contrast(1.02);
+        -webkit-mask-image: linear-gradient(
+          to bottom,
+          #000 0 70%,
+          rgba(0, 0, 0, 0.94) 84%,
+          rgba(0, 0, 0, 0.74) 100%
+        );
+        mask-image: linear-gradient(
+          to bottom,
+          #000 0 70%,
+          rgba(0, 0, 0, 0.94) 84%,
+          rgba(0, 0, 0, 0.74) 100%
+        );
+        transform: scale(1);
+        transform-origin: left top;
+      }
+
+      &::before {
+        content: "";
+        position: absolute;
+        z-index: 2;
+        inset: 0;
+        border-radius: 24px;
+        background: linear-gradient(
+          to bottom,
+          transparent 48%,
+          rgba(6, 13, 25, 0.12) 68%,
+          rgba(6, 13, 25, 0.82) 100%
+        );
+        pointer-events: none;
+      }
+
+      &::after {
+        --neon-border-angle: 0deg;
+
+        content: "";
+        position: absolute;
+        z-index: 3;
+        inset: 0;
+        border-radius: 24px;
+        padding: 1px;
+        background: conic-gradient(
+          from var(--neon-border-angle),
+          rgba(72, 112, 255, 0.2),
+          rgba(72, 112, 255, 0.2) 68%,
+          #4d78ff 78%,
+          #7ce7ff 85%,
+          #ffffff 89%,
+          #7ce7ff 93%,
+          rgba(72, 112, 255, 0.2) 100%
+        );
+        -webkit-mask:
+          linear-gradient(#000 0 0) content-box,
+          linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        filter: drop-shadow(0 0 5px rgba(82, 176, 255, 0.72));
+        opacity: 0;
+        animation: neon-border-trace 4.8s linear infinite;
+        animation-play-state: paused;
+        transition: opacity 240ms ease;
+        pointer-events: none;
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover .ui-img {
+          filter: brightness(1.06) saturate(1.1) contrast(1.02);
+        }
+
+        &:hover::after {
+          opacity: 1;
+          animation-play-state: running;
+        }
+      }
+
+      @property --neon-border-angle {
+        syntax: "<angle>";
+        inherits: false;
+        initial-value: 0deg;
+      }
+
+      @keyframes neon-border-trace {
+        to {
+          --neon-border-angle: 360deg;
+        }
+      }
+    `}
 `;
 
 export const PortfolioCard = styled.article.attrs({ className: "ui-article" })<{
   $isDeemphasized?: boolean;
   $isHighlighted?: boolean;
+  $visualEffect?: "cinematic" | "none";
 }>`
   box-sizing: border-box;
+  position: relative;
   overflow: hidden;
   width: 100%;
   margin: 0;
-  border-radius: 12px;
+  border-radius: 24px;
   outline: 1px solid
     ${({ $isHighlighted }) =>
       $isHighlighted ? "rgba(var(--accent-rgb), 0.34)" : "transparent"};
   background: ${({ $isHighlighted }) =>
-    $isHighlighted ? "rgba(255, 255, 255, 0.72)" : "transparent"};
+    $isHighlighted ? "rgba(var(--accent-rgb), 0.08)" : "transparent"};
   box-shadow: ${({ $isHighlighted }) =>
     $isHighlighted ? "0 18px 48px rgba(var(--accent-rgb), 0.12)" : "none"};
   opacity: ${({ $isDeemphasized }) => ($isDeemphasized ? 0.56 : 1)};
-  transform: ${({ $isHighlighted }) =>
-    $isHighlighted ? "translateY(-4px)" : "translateY(0)"};
   transition:
     opacity 420ms ease,
-    transform 520ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 420ms ease,
     outline-color 420ms ease;
+
+  :where(.ui-a) {
+    color: inherit;
+    text-decoration: none;
+  }
 
   &:focus-visible,
   &:target {
@@ -55,15 +168,28 @@ export const PortfolioCard = styled.article.attrs({ className: "ui-article" })<{
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
+
+    .ui-img {
+      transition: none;
+    }
+
+    ${PortfolioBlock}::after {
+      animation: none;
+    }
   }
 `;
 
 export const PortfolioCardFooter = styled.div.attrs({ className: "ui-div" })`
+  position: absolute;
+  z-index: 4;
+  inset-inline: 0;
+  inset-block-end: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
-  padding: 16px 12px;
+  padding: 18px;
+  pointer-events: none;
   :where(.ui-h3) {
     min-width: 0;
     user-select: text;
@@ -73,11 +199,13 @@ export const PortfolioCardFooter = styled.div.attrs({ className: "ui-div" })`
     font-size: 15px;
     font-weight: 650;
     line-height: 1.3;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.72);
   }
 `;
 
 export const EvidenceBadge = styled.span.attrs({ className: "ui-span" })`
   position: absolute;
+  z-index: 4;
   inset-block-start: 12px;
   inset-inline-start: 12px;
   display: inline-flex;
