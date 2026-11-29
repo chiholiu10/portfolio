@@ -51,7 +51,6 @@ test("a verified match creates an accessible personalized evidence journey", asy
 
   await page.goto("/", { waitUntil: "networkidle" });
   const matcher = page.locator("#vacancy-match");
-  await matcher.locator('button[aria-controls="matcher-form"]').click();
   await page
     .locator("#matcher-vacancy")
     .fill(
