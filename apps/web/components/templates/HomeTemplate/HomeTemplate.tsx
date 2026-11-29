@@ -41,7 +41,6 @@ export function HomeTemplate({ sections, isProduction }: HomeTemplateProps) {
       <Introduction data={sections.introduction} />
       <VacancyMatcher
         data={sections.vacancyMatcher}
-        compact
         onJourneyChange={setEvidenceJourney}
       />
       <HowIWork data={sections.howIWork} />

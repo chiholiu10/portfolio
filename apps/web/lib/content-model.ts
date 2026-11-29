@@ -185,8 +185,6 @@ export const homeSectionSchemas = {
     subtitle: z.string(),
     arrays: z.object({
       label: z.string().min(1),
-      exampleButton: z.string().min(1),
-      example: z.string().min(1),
       uploadButton: z.string().min(1),
       uploadHint: z.string().min(1),
       uploadPending: z.string().min(1),

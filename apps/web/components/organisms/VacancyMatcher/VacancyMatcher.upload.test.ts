@@ -24,8 +24,6 @@ const data: HomeSections["vacancyMatcher"] = {
     subtitle: "Upload or paste a vacancy.",
     arrays: {
       label: "Vacancy",
-      exampleButton: "Use an example",
-      example: "Example vacancy text long enough for validation.",
       uploadButton: "Upload screenshot or PDF",
       uploadHint: "PDF, JPG, PNG or WebP · maximum 3 MB",
       uploadPending: "Reading document…",
