@@ -75,6 +75,21 @@ Vacancy text
   -> requirement-by-requirement explanation
 ```
 
+Under the hood, the matcher first extracts concrete developer tools such as
+React, Python, Docker and PostgreSQL. A deterministic taxonomy decides which
+terms are tools; role titles and broad terms such as full-stack, cloud and
+databases remain context. Each accepted tool is then compared only with
+verified claims attached to published portfolio projects. A match is returned
+only when that evidence exists. Unsupported or unknown tools are reported as
+missing or requiring review instead of being inferred.
+
+This decision process is protected by 100 fixed, stratified vacancy scenarios:
+20 frontend, 15 full-stack, 15 backend/Python, 15 DevOps/platform, 15 AI, 10
+data and 10 integration cases. They are regression tests, not training data.
+CI blocks changes when tool precision falls below 95%, recall falls below 90%
+or a forbidden generic term is extracted. Six deeper reviewed cases separately
+validate project evidence and require zero unsupported claims.
+
 The matcher does not return a fabricated suitability percentage. Its confidence labels describe the amount of verified evidence, not model certainty. Vacancy text and results are not persisted.
 
 **Contact form**
@@ -109,7 +124,7 @@ scripts/
   check-production.mjs         local production smoke tests
   index-career-knowledge.mjs   privileged pgvector indexing command
   test-matcher-docker.mjs      matcher crash-recovery integration test
-  evaluate-matcher.py          deterministic quality evaluation
+  evaluate-matcher.py          evidence and 100-case tool quality evaluation
 evaluation/                    reviewed matcher cases, thresholds and report
 supabase/                      idempotent database migrations
 docs/                          focused operational and architecture notes
@@ -172,6 +187,7 @@ Never commit local env files. `.env`, `.env.local`, `.env.production.local` and 
 | `GEMINI_API_KEY`, `GEMINI_MODEL`                                           | Embeddings, fallback answers and matcher extraction                      | Career assistant or AI matcher mode          |
 | `GROQ_API_KEY`, `GROQ_MODEL`                                               | Primary career-assistant response provider                               | Optional but preferred for assistant answers |
 | `MATCHER_API_URL`, `MATCHER_API_TOKEN`                                     | Authenticated Next.js-to-Python connection                               | Vacancy matcher                              |
+| `ANALYTICS_ALLOWED_ORIGIN`                                                 | Exact origin allowed to change the analytics preference                  | Optional; defaults to the production domain  |
 | `CAREER_AGENT_HASH_SECRET`                                                 | HMAC for client-address rate-limit keys                                  | Production assistant and matcher             |
 | `CAREER_AGENT_ALLOWED_ORIGINS`                                             | Career API origin allowlist                                              | Cross-origin production use                  |
 | `CAREER_AGENT_RATE_LIMIT`, `CAREER_AGENT_RATE_WINDOW_MS`                   | Assistant request limits                                                 | Optional tuning                              |
@@ -367,10 +383,11 @@ The career assistant queries the RPC functions defined by the Supabase vector-st
 
 Apply only the migrations required by enabled features through the Supabase SQL Editor:
 
-| Migration                                                                | Creates                                                                               |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| [`supabase/career-agent-history.sql`](supabase/career-agent-history.sql) | messages, feedback, distributed rate limits, ownership checks and retention functions |
-| [`supabase/contact-submissions.sql`](supabase/contact-submissions.sql)   | contact records, RLS and 30-day pg_cron cleanup                                       |
+| Migration                                                                      | Creates                                                                               |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| [`supabase/career-agent-history.sql`](supabase/career-agent-history.sql)       | messages, feedback, distributed rate limits, ownership checks and retention functions |
+| [`supabase/contact-submissions.sql`](supabase/contact-submissions.sql)         | contact records, RLS and 30-day pg_cron cleanup                                       |
+| [`supabase/vacancy-match-analytics.sql`](supabase/vacancy-match-analytics.sql) | anonymous matcher success/failure totals, daily reporting view and 90-day retention   |
 
 The service-role key bypasses RLS and is intentionally server-only. Public, anonymous and authenticated roles receive no direct access to private tables.
 
@@ -386,12 +403,22 @@ The active retrieval code also expects seven pgvector document tables and matchi
 - Distributed rate limits use a Supabase security-definer function in production.
 - Assistant responses are grounded in retrieved documents and explicitly decline unsupported claims.
 - Vacancy results are cross-checked against current Contentful project IDs and evidence.
+- Vacancy analytics store only event type, extraction mode, counts and failure category. Vacancy text, files, IP addresses and personal data are not stored.
+- Localhost, preview deployments, automated tests, Do Not Track requests and browsers with the analytics exclusion cookie are not counted.
 - CSP, frame denial, MIME sniffing protection, referrer policy and a restrictive permissions policy are applied globally.
 - Production Docker containers are non-root, read-only, capability-free and isolated by the Compose network.
 - Secrets are excluded from Git and the Docker build context. The production web build consumes env values through a BuildKit secret rather than copying the env file into an image layer.
 - Logs contain request IDs, status/categories and durations, not raw vacancy text, prompts or authorization tokens.
 
 Chat continuity in the browser uses `sessionStorage`: refreshes in the same tab preserve the conversation, while closing the tab ends that browser session. Optional server history is disabled unless `CAREER_AGENT_HISTORY_ENABLED=true`. See [`docs/career-agent-history.md`](docs/career-agent-history.md) for retention and setup.
+
+### Vacancy matcher usage analytics
+
+After applying `supabase/vacancy-match-analytics.sql`, successful and failed
+production analyses appear in the private `vacancy_match_usage_daily` view.
+Open `/analytics-preference` on a browser you own and select **Exclude this
+browser** to keep its future matcher requests out of the totals. The preference
+uses a one-year, HttpOnly, same-site cookie and requires no account or login.
 
 ## Reliability behavior
 

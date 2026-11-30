@@ -15,6 +15,7 @@ import { hashValue, maskSensitiveContent } from "@/lib/career-agent/privacy";
 import { consumeDistributedRateLimit } from "@/lib/career-agent/rate-limit";
 import { buildRequirementAnalysis } from "@/lib/vacancy-match-explanation";
 import { HTTP_STATUS } from "@/lib/http/status";
+import { recordVacancyUsage } from "@/lib/analytics/vacancy-usage";
 
 export const config = { api: { bodyParser: { sizeLimit: "16kb" } } };
 const localRequests = new Map<string, number>();
@@ -157,21 +158,32 @@ export default async function handler(
     result.missing = requirementAnalysis
       .filter((item) => item.status === "missing")
       .map((item) => item.requirement);
-    return res.status(HTTP_STATUS.OK).json(
-      matchResponseSchema.parse({
-        ...result,
-        requirementAnalysis,
-      }),
-    );
+    const responseBody = matchResponseSchema.parse({
+      ...result,
+      requirementAnalysis,
+    });
+    await recordVacancyUsage(req, {
+      eventName: "vacancy_match_succeeded",
+      extractionMode: result.mode,
+      requirementsCount: result.requirements.length,
+      matchesCount: result.matches.length,
+    });
+    return res.status(HTTP_STATUS.OK).json(responseBody);
   } catch (error) {
+    const category = matcherFailureCategory(error);
     console.error(
       JSON.stringify({
         event: "vacancy_match_failure",
         requestId,
-        category: matcherFailureCategory(error),
+        category,
         phase,
       }),
     );
+    await recordVacancyUsage(req, {
+      eventName: "vacancy_match_failed",
+      failureCategory: category,
+      failurePhase: phase,
+    });
     return res.status(HTTP_STATUS.SERVICE_UNAVAILABLE).json({
       error: "The vacancy could not be analysed. Please try again later.",
     });
