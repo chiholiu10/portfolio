@@ -34,6 +34,36 @@ export const MatcherSurface = styled.section.attrs({ className: "ui-section" })`
     margin: 0 0 28px;
     max-inline-size: 62ch;
   }
+  .matcher-process {
+    width: min(760px, 100%);
+    margin: 0 0 28px;
+    padding: 18px;
+    border: 1px solid rgba(var(--accent-rgb), 0.18);
+    border-radius: 16px;
+    background: rgba(var(--accent-rgb), 0.05);
+  }
+  .matcher-process-title {
+    margin: 0 0 12px;
+    color: var(--text-heading);
+    font-size: 14px;
+    font-weight: 650;
+  }
+  .matcher-process-list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding-inline-start: 22px;
+    color: var(--text-body);
+    font-size: 13px;
+    line-height: 1.55;
+    ${breakpoint.md`
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 28px;
+    `}
+  }
+  .matcher-process-step {
+    padding-inline-start: 4px;
+  }
   .matcher-form {
     padding: 22px;
     border: 1px solid rgba(120, 167, 255, 0.2);

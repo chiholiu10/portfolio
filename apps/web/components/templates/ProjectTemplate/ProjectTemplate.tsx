@@ -10,6 +10,8 @@ import {
   ProjectContainer,
   ProjectNavigation,
   ImpactList,
+  ArchitectureFigure,
+  ProjectArchitectureSection,
   AdditionalProject,
   ProjectCopy,
   ProjectEvidence,
@@ -176,6 +178,61 @@ export function ProjectTemplate({ project }: ProjectTemplateProps) {
                 ))}
               </ImpactList>
             </ProjectSection>
+          )}
+          {caseStudy.architecture && (
+            <ProjectArchitectureSection>
+              <h2 className="architecture-heading">
+                {caseStudy.architecture.title}
+              </h2>
+              <p className="architecture-description">
+                {caseStudy.architecture.description}
+              </p>
+              <ArchitectureFigure>
+                <div className="architecture-group">
+                  <p className="architecture-label">
+                    {caseStudy.architecture.runtimeLabel}
+                  </p>
+                  <ol className="architecture-flow architecture-flow-runtime">
+                    {caseStudy.architecture.runtimeSteps.map((step, index) => (
+                      <li className="architecture-step" key={step.title}>
+                        <span className="architecture-index" aria-hidden="true">
+                          {index + 1}
+                        </span>
+                        <h3 className="architecture-step-title">
+                          {step.title}
+                        </h3>
+                        <p className="architecture-step-copy">
+                          {step.description}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+                <div className="architecture-group">
+                  <p className="architecture-label">
+                    {caseStudy.architecture.qualityLabel}
+                  </p>
+                  <ol className="architecture-flow architecture-flow-quality">
+                    {caseStudy.architecture.qualitySteps.map((step, index) => (
+                      <li className="architecture-step" key={step.title}>
+                        <span className="architecture-index" aria-hidden="true">
+                          {index + 1}
+                        </span>
+                        <h3 className="architecture-step-title">
+                          {step.title}
+                        </h3>
+                        <p className="architecture-step-copy">
+                          {step.description}
+                        </p>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+                <figcaption className="architecture-note">
+                  {caseStudy.architecture.note}
+                </figcaption>
+              </ArchitectureFigure>
+            </ProjectArchitectureSection>
           )}
           {!caseStudy.impact?.length && caseStudy.result && (
             <ProjectSection>

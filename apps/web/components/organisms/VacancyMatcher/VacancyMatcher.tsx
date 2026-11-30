@@ -241,6 +241,21 @@ export function VacancyMatcher({ data, onJourneyChange }: VacancyMatcherProps) {
           {title}
         </h2>
         <p className="matcher-intro">{subtitle}</p>
+        <div
+          className="matcher-process"
+          aria-labelledby="matcher-process-title"
+        >
+          <p className="matcher-process-title" id="matcher-process-title">
+            {copy.processTitle}
+          </p>
+          <ol className="matcher-process-list">
+            {copy.processSteps.map((step) => (
+              <li className="matcher-process-step" key={step}>
+                {step}
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
       <m.form
         className="matcher-form"

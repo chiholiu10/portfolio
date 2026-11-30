@@ -24,6 +24,14 @@ const data: HomeSections["vacancyMatcher"] = {
     subtitle: "Upload or paste a vacancy.",
     arrays: {
       label: "Vacancy",
+      processTitle: "How it works",
+      processSteps: [
+        "A deterministic taxonomy extracts concrete developer tools.",
+        "Role titles and broad terms remain context, not evidence.",
+        "Each accepted tool is checked against verified project claims.",
+        "Missing evidence is reported instead of inferred.",
+        "CI validates the rules against 100 stratified vacancies; these are regression tests, not training data.",
+      ],
       uploadButton: "Upload screenshot or PDF",
       uploadHint: "PDF, JPG, PNG or WebP · maximum 3 MB",
       uploadPending: "Reading document…",

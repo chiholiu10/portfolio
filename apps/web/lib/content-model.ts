@@ -55,6 +55,31 @@ export const projectCaseStudySchema = z.object({
       z.object({ title: z.string().min(1), description: z.string().min(1) }),
     )
     .optional(),
+  architecture: z
+    .object({
+      title: z.string().min(1),
+      description: z.string().min(1),
+      runtimeLabel: z.string().min(1),
+      runtimeSteps: z
+        .array(
+          z.object({
+            title: z.string().min(1),
+            description: z.string().min(1),
+          }),
+        )
+        .min(1),
+      qualityLabel: z.string().min(1),
+      qualitySteps: z
+        .array(
+          z.object({
+            title: z.string().min(1),
+            description: z.string().min(1),
+          }),
+        )
+        .min(1),
+      note: z.string().min(1),
+    })
+    .optional(),
   evidence: z
     .array(
       z.object({
@@ -185,6 +210,8 @@ export const homeSectionSchemas = {
     subtitle: z.string(),
     arrays: z.object({
       label: z.string().min(1),
+      processTitle: z.string().min(1),
+      processSteps: z.array(z.string().min(1)).min(1),
       uploadButton: z.string().min(1),
       uploadHint: z.string().min(1),
       uploadPending: z.string().min(1),

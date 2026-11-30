@@ -153,6 +153,130 @@ export const ProjectSection = styled.section.attrs({ className: "ui-section" })`
   `}
 `;
 
+export const ProjectArchitectureSection = styled.section.attrs({
+  className: "ui-section",
+})`
+  max-inline-size: 920px;
+  padding: 36px 0;
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.12);
+  .architecture-heading {
+    margin: 0 0 12px;
+    color: var(--text-display);
+    font-size: var(--font-subheading);
+    font-weight: 650;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
+  }
+  .architecture-description {
+    margin: 0 0 28px;
+    color: var(--text-body);
+    font-size: var(--font-body);
+    line-height: 1.8;
+    max-inline-size: 65ch;
+  }
+`;
+
+export const ArchitectureFigure = styled.figure.attrs({
+  className: "ui-figure",
+})`
+  box-sizing: border-box;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid rgba(var(--accent-rgb), 0.18);
+  border-radius: 20px;
+  background:
+    radial-gradient(
+      circle at 12% 0%,
+      rgba(var(--accent-rgb), 0.12),
+      transparent 34%
+    ),
+    var(--surface);
+  .architecture-group + .architecture-group {
+    margin-top: 28px;
+    padding-top: 28px;
+    border-top: 1px solid rgba(var(--accent-rgb), 0.14);
+  }
+  .architecture-label {
+    margin: 0 0 14px;
+    color: var(--text-eyebrow);
+    font-size: var(--font-label);
+    font-weight: 650;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .architecture-flow {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .architecture-step {
+    position: relative;
+    min-inline-size: 0;
+  }
+  .architecture-step:not(:last-child)::after {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 17px;
+    width: 1px;
+    height: 12px;
+    background: rgba(var(--accent-rgb), 0.5);
+    content: "";
+  }
+  .architecture-index {
+    display: inline-grid;
+    width: 34px;
+    height: 34px;
+    margin-bottom: 10px;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(var(--accent-rgb), 0.14);
+    color: var(--accent);
+    font-size: var(--font-small);
+    font-weight: 650;
+  }
+  .architecture-step-title {
+    margin: 0 0 6px;
+    color: var(--text-heading);
+    font-size: var(--font-body);
+    font-weight: 650;
+    line-height: 1.35;
+  }
+  .architecture-step-copy {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-small);
+    line-height: 1.6;
+  }
+  .architecture-note {
+    margin: 24px 0 0;
+    padding: 14px 16px;
+    border-inline-start: 2px solid var(--accent);
+    color: var(--text-body);
+    background: rgba(var(--accent-rgb), 0.06);
+    font-size: var(--font-small);
+    line-height: 1.65;
+  }
+  ${breakpoint.md`
+    padding: 28px;
+    .architecture-flow-runtime {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      row-gap: 32px;
+    }
+    .architecture-flow-quality {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .architecture-step:not(:last-child)::after {
+      top: 17px;
+      left: calc(100% + 6px);
+      width: 12px;
+      height: 1px;
+    }
+  `}
+`;
+
 export const TechnologyList = styled.ul.attrs({ className: "ui-ul" })`
   display: flex;
   flex-wrap: wrap;

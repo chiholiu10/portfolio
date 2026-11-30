@@ -334,16 +334,83 @@ vacancyMatcher.caseStudy.contribution = vacancyMatcher.caseStudy.contribution
     "I designed the solution architecture and created the end-to-end product flow",
   )
   .replace(
-    "loads current case studies from Contentful",
+    /loads current case studies from Contentful(?: as a headless CMS through GraphQL)*/,
     "loads current case studies from Contentful as a headless CMS through GraphQL",
   );
 vacancyMatcher.caseStudy.plannedWork =
   "Next, I would expand the versioned evaluation set with more real vacancies and deliberately difficult language. Priority cases include negations, either-or requirements, conditional requirements, less common synonyms and requirements outside the current taxonomy. These additions should be implemented as regression fixtures before changing the matcher logic.";
+vacancyMatcher.caseStudy.architecture = {
+  title: "How the matcher makes decisions",
+  description:
+    "AI helps interpret vacancy text, while deterministic rules decide what counts as a developer tool and which project evidence is valid.",
+  runtimeLabel: "Runtime decision flow",
+  runtimeSteps: [
+    {
+      title: "Validate input",
+      description:
+        "Next.js validates, masks and rate-limits pasted text or uploaded documents.",
+    },
+    {
+      title: "Extract requirements",
+      description:
+        "Gemini identifies candidate requirements, with a deterministic fallback when AI is unavailable.",
+    },
+    {
+      title: "Filter context",
+      description:
+        "The taxonomy keeps concrete tools and rejects role titles or broad terms as evidence.",
+    },
+    {
+      title: "Load verified claims",
+      description:
+        "Only published project claims from Contentful enter the evidence comparison.",
+    },
+    {
+      title: "Validate evidence",
+      description:
+        "Each accepted tool must have a supported project claim before a match is returned.",
+    },
+    {
+      title: "Explain the result",
+      description:
+        "The interface links every match to evidence and reports missing information explicitly.",
+    },
+  ],
+  qualityLabel: "CI quality gate",
+  qualitySteps: [
+    {
+      title: "Run 100 scenarios",
+      description:
+        "Fixed frontend, full-stack, backend, DevOps, AI, data and integration vacancies test extraction.",
+    },
+    {
+      title: "Measure quality",
+      description:
+        "Precision, recall, forbidden terms, evidence accuracy and unsupported claims are checked.",
+    },
+    {
+      title: "Protect deployment",
+      description:
+        "A regression fails the quality gate and prevents the changed implementation from shipping.",
+    },
+  ],
+  note: "The 100 vacancies are reproducible regression tests, not training data. Gemini can interpret text, but it cannot independently approve portfolio evidence.",
+};
 const matcherImpact = [
+  {
+    title: "How the benchmark works",
+    description:
+      "The matcher is checked against 100 fixed, synthetic vacancies: 20 frontend, 15 full-stack, 15 backend/Python, 15 DevOps/platform, 15 AI, 10 data and 10 integration cases. These are reproducible regression tests, not training data.",
+  },
+  {
+    title: "A failure became a safeguard",
+    description:
+      "An earlier version interpreted the role title ‘Full Stack Engineer’ as portfolio evidence. I separated role context from concrete developer tools and added that failure as a permanent regression case.",
+  },
   {
     title: "Current evaluation scope",
     description:
-      "The current deterministic evaluation set covers Dutch and English frontend, full-stack, applied-AI and platform vacancies. It currently reports 100% requirement precision, requirement recall and evidence accuracy, with zero unsupported claims on that defined set.",
+      "On the defined evaluation set, tool extraction currently reports 100% precision and recall with zero forbidden generic terms. Six deeper reviewed cases separately report 100% evidence accuracy and zero unsupported claims.",
   },
   {
     title: "Known boundaries",
@@ -353,7 +420,9 @@ const matcherImpact = [
 ];
 vacancyMatcher.caseStudy.impact = [
   ...(vacancyMatcher.caseStudy.impact || []).filter(
-    (item) => !matcherImpact.some((addition) => addition.title === item.title),
+    (item) =>
+      !matcherImpact.some((addition) => addition.title === item.title) &&
+      item.title !== "Current evaluation scope",
   ),
   ...matcherImpact,
 ];
