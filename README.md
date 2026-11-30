@@ -6,6 +6,9 @@ A production-oriented portfolio built with Next.js, TypeScript, Contentful, Supa
 
 This document is the main onboarding and operational reference for the repository. Detailed implementation notes remain in [`docs/`](docs/).
 
+Automated review responsibilities, dashboard settings and triage guidance are
+documented in [`docs/automated-code-review.md`](docs/automated-code-review.md).
+
 ## What the application contains
 
 - Responsive portfolio with Contentful-managed sections and case studies.
@@ -19,6 +22,7 @@ This document is the main onboarding and operational reference for the repositor
 - Sitemap, metadata, redirects and security headers.
 - Optional local Phoenix container for future observability experiments.
 - GitHub Actions CI and a gated Vercel production deployment.
+- Complementary CodeRabbit and Sourcery pull-request reviews without duplicating deterministic CI checks.
 
 The career assistant can be shown or hidden independently for localhost and production through the Contentful contact-section flags `showCareerAgentInLocalhost` and `showCareerAgentInProduction`.
 
@@ -220,7 +224,8 @@ yarn dev:local
 
 Open [http://localhost:3100](http://localhost:3100).
 
-`yarn setup:python` creates `apps/matcher-api/.venv` and installs runtime plus test dependencies.
+`yarn setup:python` uses Python 3.13, creates `apps/matcher-api/.venv` and
+installs the pinned runtime, test and Ruff dependencies.
 
 ## Development modes
 
@@ -319,8 +324,11 @@ Production containers run read-only, drop Linux capabilities, prevent privilege 
 | ----------------------------- | ----------------------------------------------------------------- |
 | `yarn format`                 | Format tracked source with Prettier                               |
 | `yarn format:check`           | Check formatting without changing files                           |
+| `yarn format:python`          | Format the matcher backend with Ruff                              |
+| `yarn format:python:check`    | Check Python formatting without changing files                    |
 | `yarn lint`                   | Run ESLint                                                        |
 | `yarn lint:fix`               | Apply safe ESLint fixes                                           |
+| `yarn lint:python`            | Run Ruff against the matcher backend                              |
 | `yarn typecheck`              | Run TypeScript without emitting files                             |
 | `yarn test --runInBand`       | Run Jest unit tests serially                                      |
 | `yarn test:python`            | Run Python matcher tests                                          |
@@ -453,7 +461,8 @@ GitHub Actions uses a change-aware quality gate on pull requests and pushes to
 systems are affected and runs the relevant jobs in parallel:
 
 - **Web quality:** formatting, ESLint, TypeScript, Jest and the production build.
-- **Matcher correctness:** Python tests and deterministic matcher evaluation.
+- **Matcher correctness:** Ruff linting and formatting, Python tests and
+  deterministic matcher evaluation.
 - **Runtime reliability:** matcher container startup, request and crash recovery.
 - **Security:** CodeQL analysis for TypeScript/JavaScript and Python, Trivy
   scans for vulnerable dependencies, leaked secrets, configuration mistakes
