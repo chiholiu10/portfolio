@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://docs.coderabbit.ai/schema/schema.v3.json
+version: 3
+language: en-US
+inheritance: false
+
+reviews:
+  behavior:
+    profile: quiet
+    path_filters:
+      - "!**/node_modules/**"
+      - "!**/.next/**"
+      - "!**/.venv/**"
+      - "!**/__pycache__/**"
+      - "!**/generated/**"
+      - "!**/fixtures/**"
+      - "!**/migrations/**"
+      - "!coverage/**"
+      - "!playwright-report/**"
+      - "!test-results/**"
+      - "!evaluation/results/**"
+      - "!yarn.lock"
+      - "!package-lock.json"
+      - "!pnpm-lock.yaml"
+      - "!apps/matcher-api/requirements*.txt"
+    auto_approvals:
+      enabled: false
+    merge_risk_instructions: >-
+      Changes to public API contracts, authentication, origin validation,
+      Supabase policies or migrations, CI quality gates, deployment workflows,
+      and matcher evidence rules are high risk. Documentation-only changes and
+      isolated test additions are lower risk. Preserve the existing monorepo
+      architecture and module boundaries.
+    code_guidelines:
+      enabled: true
+  auto_review:
+    enabled: true
+    incremental_review: true
+    drafts: false
+  output:
+    review_info: true
+    review_details: true
+  tools:
+    eslint:
+      enabled: false
+    markdownlint:
+      enabled: false
+    languagetool:
+      enabled: false
+    stylelint:
+      enabled: false
+    ruff:
+      enabled: false
+    pylint:
+      enabled: false
+    flake8:
+      enabled: false
