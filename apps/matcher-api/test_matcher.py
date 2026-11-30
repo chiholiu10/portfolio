@@ -61,6 +61,28 @@ class MatcherTests(unittest.TestCase):
         self.assertEqual(result["matches"], [])
 
     @patch.dict(os.environ, {"GEMINI_API_KEY": ""})
+    def test_matches_concrete_tools_instead_of_a_full_stack_role_label(self):
+        result = match_vacancy(
+            "A Full Stack Engineer working with an Angular frontend and Java services.",
+            [project("code-stackers", "CodeStackers", ["JavaScript", "CSS"])],
+        )
+
+        self.assertEqual(result["requirements"], ["Angular", "Java"])
+        self.assertEqual(result["missing"], ["Angular", "Java"])
+        self.assertEqual(result["matches"], [])
+
+    @patch.dict(os.environ, {"GEMINI_API_KEY": ""})
+    def test_recognizes_postgresql_as_a_concrete_developer_tool(self):
+        result = match_vacancy(
+            "Experience with databases, especially PostgreSQL.",
+            [project("postgres-case", "PostgreSQL case", ["PostgreSQL"])],
+        )
+
+        self.assertEqual(result["requirements"], ["PostgreSQL"])
+        self.assertEqual(result["missing"], [])
+        self.assertEqual(result["matches"][0]["id"], "postgres-case")
+
+    @patch.dict(os.environ, {"GEMINI_API_KEY": ""})
     def test_excludes_weak_matches_relative_to_the_best_evidence(self):
         result = match_vacancy(
             "React TypeScript testing and accessibility",

@@ -16,6 +16,7 @@ MATCHER_ROOT = ROOT / "apps" / "matcher-api"
 sys.path.insert(0, str(MATCHER_ROOT))
 
 from matcher import SKILLS, match_vacancy  # noqa: E402
+from developer_tool_benchmark import build_developer_tool_cases  # noqa: E402
 
 
 def load_json(path: Path):
@@ -188,6 +189,46 @@ def evaluate(live: bool) -> dict:
     }
 
 
+def evaluate_developer_tools() -> dict:
+    cases = build_developer_tool_cases()
+    true_positives = 0
+    false_positives = 0
+    false_negatives = 0
+    forbidden_extractions = 0
+    case_results = []
+
+    for case in cases:
+        result = match_vacancy(case["vacancy"], [])
+        expected = set(case["expectedRequirements"])
+        actual = set(result["requirements"])
+        forbidden = set(case["forbiddenRequirements"]) & actual
+        true_positives += len(expected & actual)
+        false_positives += len(actual - expected)
+        false_negatives += len(expected - actual)
+        forbidden_extractions += len(forbidden)
+        case_results.append(
+            {
+                "id": case["id"],
+                "domain": case["domain"],
+                "missingExpectedRequirements": sorted(expected - actual),
+                "unexpectedRequirements": sorted(actual - expected),
+                "forbiddenRequirements": sorted(forbidden),
+            }
+        )
+
+    return {
+        "cases": len(cases),
+        "toolPrecision": rounded(
+            ratio(true_positives, true_positives + false_positives)
+        ),
+        "toolRecall": rounded(
+            ratio(true_positives, true_positives + false_negatives)
+        ),
+        "forbiddenExtractions": forbidden_extractions,
+        "caseResults": case_results,
+    }
+
+
 def print_summary(report: dict) -> None:
     print(f"Matcher evaluation ({report['mode']}): {report['cases']} cases")
     print(f"  Requirement precision: {report['requirementPrecision']:.1%}")
@@ -208,6 +249,23 @@ def print_summary(report: dict) -> None:
     print("Evaluation passed." if report["passed"] else "Evaluation failed.")
 
 
+def print_developer_tool_summary(report: dict) -> None:
+    benchmark = report["developerToolBenchmark"]
+    print(f"Developer-tool benchmark: {benchmark['cases']} cases")
+    print(f"  Tool precision:         {benchmark['toolPrecision']:.1%}")
+    print(f"  Tool recall:            {benchmark['toolRecall']:.1%}")
+    print(f"  Forbidden extractions:  {benchmark['forbiddenExtractions']}")
+    failures = [
+        case
+        for case in benchmark["caseResults"]
+        if case["missingExpectedRequirements"]
+        or case["unexpectedRequirements"]
+        or case["forbiddenRequirements"]
+    ]
+    for case in failures:
+        print(f"  [REVIEW] {case['id']}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--live", action="store_true")
@@ -218,7 +276,18 @@ def main() -> int:
     arguments = parser.parse_args()
 
     report = evaluate(arguments.live)
+    benchmark = evaluate_developer_tools()
+    thresholds = load_json(ROOT / "evaluation" / "thresholds.json")
+    benchmark_passed = (
+        benchmark["toolPrecision"] >= thresholds["toolPrecision"]
+        and benchmark["toolRecall"] >= thresholds["toolRecall"]
+        and benchmark["forbiddenExtractions"]
+        <= thresholds["forbiddenExtractions"]
+    )
+    report["developerToolBenchmark"] = benchmark
+    report["passed"] = report["passed"] and benchmark_passed
     print_summary(report)
+    print_developer_tool_summary(report)
     if not arguments.check:
         output = arguments.output
         if not output.is_absolute():

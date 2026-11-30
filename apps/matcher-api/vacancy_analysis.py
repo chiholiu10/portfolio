@@ -41,8 +41,6 @@ def is_explicitly_optional(name: str, nearby: str) -> bool:
 def requirement_priority(text: str, position: int, nearby: str, name: str) -> str:
     if is_explicitly_optional(name, nearby):
         return "nice-to-have"
-    if name == "Full-stack" and re.search(r"\bfull[ -]?stack\s+(?:engineer|developer)\b", nearby, re.I):
-        return "must-have"
     preceding = text[:position].lower()
     bring = max(preceding.rfind("you'll bring"), preceding.rfind("you’ll bring"), preceding.rfind("you will bring"))
     challenge = preceding.rfind("the challenge")

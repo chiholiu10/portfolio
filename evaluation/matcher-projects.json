@@ -265,14 +265,6 @@
         "source": "contribution"
       },
       {
-        "id": "matcher-full-stack",
-        "skill": "Full-stack",
-        "statement": "Connected the Next.js gateway to a private Python matching service.",
-        "context": "AI Vacancy Matcher",
-        "ownership": "individual",
-        "source": "contribution"
-      },
-      {
         "id": "matcher-apis",
         "skill": "APIs",
         "statement": "Designed authenticated API communication between the web gateway and matcher service.",

@@ -3,6 +3,18 @@
 The vacancy matcher is evaluated against synthetic, human-reviewed vacancies.
 The deterministic evaluation never calls an AI provider and is required in CI.
 
+It combines two complementary datasets:
+
+- Six deeply reviewed cases validate requirement extraction, project evidence,
+  forbidden project matches and unsupported claims.
+- A stratified benchmark validates developer-tool extraction across 100 frontend,
+  full-stack, backend/Python, DevOps/platform, AI, data and integration vacancies.
+
+The 100-case benchmark treats role titles and generic terms such as frontend,
+full-stack, DevOps, cloud and databases as context, not developer tools. It also
+guards against partial tool names such as `Next`, `Node`, `CI` and `CD` appearing
+as unknown requirements.
+
 ## Shared taxonomy
 
 [`apps/matcher-api/taxonomy.json`](../apps/matcher-api/taxonomy.json) is the
@@ -42,6 +54,8 @@ quota.
   divided by all returned projects.
 - **Unsupported claims:** returned skill claims not present in the source
   project's evidence. This must remain zero.
+- **Tool precision and recall:** concrete developer tools found across the
+  stratified 100-case benchmark. Generic role labels must never be extracted.
 
 Thresholds live in `evaluation/thresholds.json`. The dataset is versioned so a
 change to expected behaviour is visible during code review. Never weaken a

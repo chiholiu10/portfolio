@@ -2,5 +2,8 @@
   "requirementPrecision": 0.9,
   "requirementRecall": 0.85,
   "evidenceAccuracy": 1,
-  "unsupportedClaims": 0
+  "unsupportedClaims": 0,
+  "toolPrecision": 0.95,
+  "toolRecall": 0.9,
+  "forbiddenExtractions": 0
 }

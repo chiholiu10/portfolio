@@ -25,6 +25,18 @@
       "evidencePatterns": ["\\bjavascript\\b"]
     },
     {
+      "name": "Angular",
+      "category": "technology",
+      "vacancyPatterns": ["\\bangular(?:js)?\\b"],
+      "evidencePatterns": ["\\bangular(?:js)?\\b"]
+    },
+    {
+      "name": "Java",
+      "category": "technology",
+      "vacancyPatterns": ["\\bjava\\b"],
+      "evidencePatterns": ["\\bjava\\b"]
+    },
+    {
       "name": "Vue",
       "category": "technology",
       "vacancyPatterns": ["\\bvue(?:\\.js|js|x)?\\b"],
@@ -129,6 +141,12 @@
       "category": "technology",
       "vacancyPatterns": ["\\bgraphql\\b"],
       "evidencePatterns": ["\\bgraphql\\b"]
+    },
+    {
+      "name": "PostgreSQL",
+      "category": "technology",
+      "vacancyPatterns": ["\\b(?:postgresql|postgres)\\b"],
+      "evidencePatterns": ["\\b(?:postgresql|postgres)\\b"]
     },
     {
       "name": "Docker",
@@ -311,14 +329,6 @@
       ],
       "evidencePatterns": [
         "\\b(?:redux|vuex|zustand|context api|state management|shared state)\\b"
-      ]
-    },
-    {
-      "name": "Full-stack",
-      "category": "technology",
-      "vacancyPatterns": ["\\b(?:full[ -]?stack|across the stack)\\b"],
-      "evidencePatterns": [
-        "\\b(?:full[ -]?stack|across the stack|private python (?:matching )?service)\\b"
       ]
     },
     {

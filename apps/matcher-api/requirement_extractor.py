@@ -21,7 +21,15 @@ UNMAPPED_TOOL_CONTEXT = re.compile(
 NON_TOOL_TERMS = frozenset({
     "collaboration", "communication", "leadership", "stakeholders",
     "retail", "english", "dutch", "nederlands", "engels", "teamwork",
+    "database", "databases",
 })
+KNOWN_TOOL_NAMES = frozenset(skill.lower() for skill in SKILLS)
+KNOWN_TOOL_FRAGMENTS = frozenset(
+    fragment.lower()
+    for skill in SKILLS
+    for fragment in re.findall(r"[A-Za-z0-9+#]+", skill)
+    if len(fragment) >= 2
+)
 
 
 def _gemini_request(vacancy: str, key: str, model: str) -> urllib.request.Request:
@@ -89,6 +97,11 @@ def _clean_tool_name(value: object) -> str:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 .+#/_-]*", cleaned):
         return ""
     if any(term in NON_TOOL_TERMS for term in cleaned.lower().split()):
+        return ""
+    if (
+        cleaned.lower() in KNOWN_TOOL_FRAGMENTS
+        and cleaned.lower() not in KNOWN_TOOL_NAMES
+    ):
         return ""
     return cleaned
 

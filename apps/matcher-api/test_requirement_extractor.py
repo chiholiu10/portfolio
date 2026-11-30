@@ -36,6 +36,11 @@ class RequirementExtractorTests(unittest.TestCase):
                 "label": None,
                 "unmappedTool": "Stakeholder communication",
             },
+            {
+                "text": "Experience with databases",
+                "label": None,
+                "unmappedTool": "databases",
+            },
         ]))
 
         self.assertEqual(labels, ["React"])
@@ -54,6 +59,13 @@ class RequirementExtractorTests(unittest.TestCase):
             {item["name"] for item in result},
             {"Terraform", "Datadog"},
         )
+
+    def test_keyword_fallback_does_not_split_known_tool_names(self):
+        result = _fallback_unclassified(
+            "Ervaring met Next.js, Node.js en CI/CD."
+        )
+
+        self.assertEqual(result, [])
 
 
 if __name__ == "__main__":
