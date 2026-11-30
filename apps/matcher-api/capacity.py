@@ -1,4 +1,5 @@
 """Bound expensive work and the number of requests waiting for a slot."""
+
 from contextlib import contextmanager
 from threading import BoundedSemaphore
 

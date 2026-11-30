@@ -1,0 +1,11 @@
+target-version = "py313"
+line-length = 88
+force-exclude = true
+extend-exclude = [".venv"]
+
+[lint]
+select = ["ASYNC", "B", "E4", "E7", "E9", "F", "FAST", "I", "RUF", "UP"]
+ignore = ["RUF001"]
+
+[format]
+docstring-code-format = true

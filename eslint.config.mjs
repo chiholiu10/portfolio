@@ -5,7 +5,7 @@ import globals from "globals";
 import tsPlugin from "@typescript-eslint/eslint-plugin";
 
 const config = [
-  { ignores: ["**/.next/**", "**/next-env.d.ts"] },
+  { ignores: ["**/.next/**", "**/.venv/**", "**/next-env.d.ts"] },
   {
     settings: {
       "import/resolver": {
@@ -29,7 +29,7 @@ const config = [
       ecmaVersion: 2018,
       sourceType: "module",
     },
-    ignores: ["**/.next/**", "**/next-env.d.ts"],
+    ignores: ["**/.next/**", "**/.venv/**", "**/next-env.d.ts"],
     rules: {
       // Formatting is handled by Prettier.
       "function-paren-newline": "off",

@@ -1,8 +1,15 @@
 import os
 import unittest
 from unittest.mock import patch
-from matcher import match_vacancy, detect_evidence_skills, detect_skills
-from taxonomy import EVIDENCE_SKILLS, SKILL_CATEGORIES, SKILL_DEFINITIONS, SKILLS, TRANSFERABLE_EVIDENCE
+
+from matcher import detect_evidence_skills, detect_skills, match_vacancy
+from taxonomy import (
+    EVIDENCE_SKILLS,
+    SKILL_CATEGORIES,
+    SKILL_DEFINITIONS,
+    SKILLS,
+    TRANSFERABLE_EVIDENCE,
+)
 
 
 def project(project_id, title, skills):
@@ -47,17 +54,23 @@ class TaxonomyTests(unittest.TestCase):
 class MatcherTests(unittest.TestCase):
     @patch.dict(os.environ, {"GEMINI_API_KEY": ""})
     def test_ranks_verified_projects_and_reports_missing_experience(self):
-        result = match_vacancy("React TypeScript Python developer who writes tests", [
-            project("vue-case", "Vue case", ["Vue", "Testing"]),
-            project("react-case", "React case", ["React", "TypeScript", "Testing"])])
+        result = match_vacancy(
+            "React TypeScript Python developer who writes tests",
+            [
+                project("vue-case", "Vue case", ["Vue", "Testing"]),
+                project("react-case", "React case", ["React", "TypeScript", "Testing"]),
+            ],
+        )
         self.assertEqual(result["matches"][0]["id"], "react-case")
         self.assertEqual(result["missing"], ["Python"])
         self.assertEqual(result["mode"], "keywords")
 
     @patch.dict(os.environ, {"GEMINI_API_KEY": ""})
     def test_never_returns_unrelated_projects(self):
-        result = match_vacancy("Python developer building Python services", [
-            project("a", "React", ["React"])])
+        result = match_vacancy(
+            "Python developer building Python services",
+            [project("a", "React", ["React"])],
+        )
         self.assertEqual(result["matches"], [])
 
     @patch.dict(os.environ, {"GEMINI_API_KEY": ""})
@@ -87,7 +100,11 @@ class MatcherTests(unittest.TestCase):
         result = match_vacancy(
             "React TypeScript testing and accessibility",
             [
-                project("strong", "Strong", ["React", "TypeScript", "Testing", "Accessibility"]),
+                project(
+                    "strong",
+                    "Strong",
+                    ["React", "TypeScript", "Testing", "Accessibility"],
+                ),
                 project("weak", "Weak", ["React"]),
             ],
         )
@@ -99,7 +116,11 @@ class MatcherTests(unittest.TestCase):
         result = match_vacancy(
             "UX design system components and AI experience",
             [
-                project("broad-frontend-case", "Broad frontend case", ["UX", "Design system", "Components"]),
+                project(
+                    "broad-frontend-case",
+                    "Broad frontend case",
+                    ["UX", "Design system", "Components"],
+                ),
                 project("ai-case", "AI case", ["AI"]),
             ],
         )
@@ -124,7 +145,10 @@ class MatcherTests(unittest.TestCase):
         self.assertIn("Work arrangement: hybrid", details)
         self.assertIn("Language: Dutch", details)
 
-    @patch("matcher.extract_requirements", side_effect=lambda text: (detect_skills(text), "keywords"))
+    @patch(
+        "matcher.extract_requirements",
+        side_effect=lambda text: (detect_skills(text), "keywords"),
+    )
     def test_does_not_treat_lead_yourself_as_seniority(self, _extract):
         result = match_vacancy(
             "Lead yourself and work in a hybrid, remote environment.",
@@ -135,7 +159,10 @@ class MatcherTests(unittest.TestCase):
         self.assertNotIn("Seniority: Lead", names)
         self.assertEqual(names, ["Work arrangement: hybrid / remote"])
 
-    @patch("matcher.extract_requirements", side_effect=lambda text: (detect_skills(text), "keywords"))
+    @patch(
+        "matcher.extract_requirements",
+        side_effect=lambda text: (detect_skills(text), "keywords"),
+    )
     def test_classifies_dutch_profile_requirements_in_english(self, _extract):
         result = match_vacancy(
             "Minimaal 8 jaar ervaring. Nederlands vereist. Hybride werken en thuiswerken.",
@@ -175,10 +202,22 @@ class MatcherTests(unittest.TestCase):
         details = {item["name"]: item for item in result["requirementDetails"]}
 
         for requirement in (
-            "React", "Next.js", "TypeScript", "AWS", "AWS CDK",
-            "Infrastructure as Code", "Kafka", "Kong", "MACH architecture",
-            "Security", "OWASP Top 10", "Headless CMS", "Sanity",
-            "Quality engineering", "Technical leadership", "Solution Architecture",
+            "React",
+            "Next.js",
+            "TypeScript",
+            "AWS",
+            "AWS CDK",
+            "Infrastructure as Code",
+            "Kafka",
+            "Kong",
+            "MACH architecture",
+            "Security",
+            "OWASP Top 10",
+            "Headless CMS",
+            "Sanity",
+            "Quality engineering",
+            "Technical leadership",
+            "Solution Architecture",
         ):
             self.assertIn(requirement, details)
         self.assertEqual(details["Kafka"]["priority"], "context")
@@ -271,7 +310,9 @@ class MatcherTests(unittest.TestCase):
         ]
         self.assertEqual(len(unclassified), 2)
         self.assertTrue(all(item["sourceText"] for item in unclassified))
-        self.assertEqual({item["name"] for item in unclassified}, {"Terraform", "Datadog"})
+        self.assertEqual(
+            {item["name"] for item in unclassified}, {"Terraform", "Datadog"}
+        )
         self.assertIn("React", result["requirements"])
 
 
@@ -281,10 +322,21 @@ if __name__ == "__main__":
 
 class ProviderRecoveryTests(unittest.TestCase):
     def test_provider_failure_falls_back_without_fabricating_ai(self):
-        from unittest.mock import patch
         import os
-        with patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}), patch("requirement_extractor.urllib.request.urlopen", side_effect=OSError("offline")) as provider, patch("requirement_extractor.time.sleep"):
-            result = match_vacancy("React TypeScript developer", [project("example", "Example", ["React", "TypeScript"])])
+        from unittest.mock import patch
+
+        with (
+            patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}),
+            patch(
+                "requirement_extractor.urllib.request.urlopen",
+                side_effect=OSError("offline"),
+            ) as provider,
+            patch("requirement_extractor.time.sleep"),
+        ):
+            result = match_vacancy(
+                "React TypeScript developer",
+                [project("example", "Example", ["React", "TypeScript"])],
+            )
         self.assertEqual(provider.call_count, 2)
         self.assertEqual(result["mode"], "keywords")
         self.assertEqual(result["matches"][0]["id"], "example")

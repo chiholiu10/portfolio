@@ -1,4 +1,5 @@
 """Real process recovery test, isolated from the running development server."""
+
 import json
 import os
 import pathlib
@@ -16,10 +17,20 @@ class DevelopmentRecoveryTests(unittest.TestCase):
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
-        env = {**os.environ, "PORT": str(port), "MATCHER_API_TOKEN": "test-token", "GEMINI_API_KEY": ""}
-        process = subprocess.Popen([sys.executable, "dev.py"], cwd=pathlib.Path(__file__).parent,
-                                   env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                   start_new_session=True)
+        env = {
+            **os.environ,
+            "PORT": str(port),
+            "MATCHER_API_TOKEN": "test-token",
+            "GEMINI_API_KEY": "",
+        }
+        process = subprocess.Popen(
+            [sys.executable, "dev.py"],
+            cwd=pathlib.Path(__file__).parent,
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
         base = f"http://127.0.0.1:{port}"
 
         def wait_ready():
@@ -34,19 +45,44 @@ class DevelopmentRecoveryTests(unittest.TestCase):
             self.fail("Backend did not recover within 10 seconds")
 
         def match():
-            request = urllib.request.Request(base + "/match", method="POST",
-                headers={"Authorization": "Bearer test-token", "Content-Type": "application/json"},
-                data=json.dumps({"vacancy": "React TypeScript frontend developer with testing experience.",
-                                 "projects": [{"id": "example", "title": "Example",
-                                               "summary": "Verified React case",
-                                               "claims": [{"id": "example-react", "skill": "React",
-                                                           "statement": "Built a verified React interface for production.",
-                                                           "context": "Example", "ownership": "individual",
-                                                           "source": "contribution"},
-                                                          {"id": "example-typescript", "skill": "TypeScript",
-                                                           "statement": "Applied TypeScript to frontend contracts.",
-                                                           "context": "Example", "ownership": "individual",
-                                                           "source": "contribution"}]}]}).encode())
+            request = urllib.request.Request(
+                base + "/match",
+                method="POST",
+                headers={
+                    "Authorization": "Bearer test-token",
+                    "Content-Type": "application/json",
+                },
+                data=json.dumps(
+                    {
+                        "vacancy": "React TypeScript frontend developer with testing experience.",
+                        "projects": [
+                            {
+                                "id": "example",
+                                "title": "Example",
+                                "summary": "Verified React case",
+                                "claims": [
+                                    {
+                                        "id": "example-react",
+                                        "skill": "React",
+                                        "statement": "Built a verified React interface for production.",
+                                        "context": "Example",
+                                        "ownership": "individual",
+                                        "source": "contribution",
+                                    },
+                                    {
+                                        "id": "example-typescript",
+                                        "skill": "TypeScript",
+                                        "statement": "Applied TypeScript to frontend contracts.",
+                                        "context": "Example",
+                                        "ownership": "individual",
+                                        "source": "contribution",
+                                    },
+                                ],
+                            }
+                        ],
+                    }
+                ).encode(),
+            )
             with urllib.request.urlopen(request, timeout=3) as result:
                 self.assertEqual(json.load(result)["matches"][0]["id"], "example")
 
@@ -54,7 +90,17 @@ class DevelopmentRecoveryTests(unittest.TestCase):
             wait_ready()
             match()
             # The supervisor writes its child's PID for deterministic crash testing.
-            child = int(subprocess.check_output(["ps", "-o", "pid=", "--ppid", str(process.pid)]).strip()) if sys.platform != "darwin" else int(subprocess.check_output(["pgrep", "-P", str(process.pid)]).strip())
+            child = (
+                int(
+                    subprocess.check_output(
+                        ["ps", "-o", "pid=", "--ppid", str(process.pid)]
+                    ).strip()
+                )
+                if sys.platform != "darwin"
+                else int(
+                    subprocess.check_output(["pgrep", "-P", str(process.pid)]).strip()
+                )
+            )
             os.kill(child, signal.SIGKILL)
             time.sleep(0.2)
             wait_ready()
