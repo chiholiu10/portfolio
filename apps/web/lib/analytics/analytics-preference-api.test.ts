@@ -45,6 +45,35 @@ describe("analytics preference API", () => {
     expect(res.json).toHaveBeenCalledWith({ excluded: true });
   });
 
+  it("reports an enabled preference when no exclusion cookie exists", () => {
+    const res = response();
+    handler(request("GET"), res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith({ excluded: false });
+  });
+
+  it("clears the exclusion cookie through a same-origin request", () => {
+    const res = response();
+    handler(request("DELETE"), res);
+
+    expect(res.setHeader).toHaveBeenCalledWith(
+      "Set-Cookie",
+      expect.stringContaining(
+        "portfolio_analytics_excluded=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict",
+      ),
+    );
+    expect(res.json).toHaveBeenCalledWith({ excluded: false });
+  });
+
+  it("rejects unsupported methods and publishes the allowed methods", () => {
+    const res = response();
+    handler(request("PUT"), res);
+
+    expect(res.setHeader).toHaveBeenCalledWith("Allow", "GET, POST, DELETE");
+    expect(res.status).toHaveBeenCalledWith(405);
+  });
+
   it("rejects cross-origin preference changes", () => {
     const req = request("POST");
     req.headers.origin = "https://attacker.example";
@@ -61,5 +90,20 @@ describe("analytics preference API", () => {
     handler(req, res);
 
     expect(res.status).toHaveBeenCalledWith(403);
+  });
+
+  it("rejects a missing or malformed origin", () => {
+    const missingOrigin = request("POST");
+    delete missingOrigin.headers.origin;
+    const malformedOrigin = request("POST");
+    malformedOrigin.headers.origin = "not a URL";
+
+    const firstResponse = response();
+    handler(missingOrigin, firstResponse);
+    expect(firstResponse.status).toHaveBeenCalledWith(403);
+
+    const secondResponse = response();
+    handler(malformedOrigin, secondResponse);
+    expect(secondResponse.status).toHaveBeenCalledWith(403);
   });
 });
