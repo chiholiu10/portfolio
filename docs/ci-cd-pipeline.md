@@ -66,6 +66,10 @@ flowchart TD
 Required jobs report `success`, `failure`, `cancelled` or `skipped`. A failure
 or cancellation blocks the central quality gate. A skipped job is accepted only
 when change detection or the GitHub event proves that the check is not relevant.
+SonarCloud is intentionally skipped for fork and Dependabot pull requests because
+GitHub does not expose its required repository secrets to those untrusted
+contexts. The remaining quality and security checks still gate those changes,
+and the SonarCloud gate runs on the resulting trusted `main` revision.
 
 After CI succeeds, deployment still has a second boundary. A failed staging
 security, browser or accessibility check prevents production promotion and
