@@ -42,12 +42,35 @@ revision. That file applies only inside the matcher API and keeps its feedback
 focused on event-loop safety, sensitive data, API contracts and production
 boundaries.
 
-## Shared exclusions
+## Sourcery scope and shared exclusions
 
 Configure the following Sourcery Path Filters in **Code reviews → Repo
-settings → portfolio → General**. They mirror CodeRabbit's exclusions:
+settings → portfolio → General**. Sourcery Path Filters are exclusions, so the
+non-Python repository areas must be listed explicitly to keep its reviews
+focused on `apps/matcher-api/**/*.py`:
 
 ```text
+.coderabbit/**
+.github/**
+apps/web/**
+docs/**
+evaluation/**
+packages/**
+scripts/**
+supabase/**
+tests/**
+AGENTS.md
+README.md
+commitlint.config.js
+declarations.d.ts
+docker-compose*.yml
+eslint.config.mjs
+global.d.ts
+package.json
+playwright.config.mjs
+sonar-project.properties
+vercel.json
+yarn.lock
 **/node_modules/**
 **/.next/**
 **/.venv/**
@@ -59,16 +82,20 @@ coverage/**
 playwright-report/**
 test-results/**
 evaluation/results/**
-yarn.lock
 package-lock.json
 pnpm-lock.yaml
+apps/matcher-api/*.md
+apps/matcher-api/*.json
+apps/matcher-api/*.toml
+apps/matcher-api/requirements*.in
 apps/matcher-api/requirements*.txt
 ```
 
+The remaining reviewable files are Python sources inside `apps/matcher-api/`.
 Sourcery automatically skips lockfiles and generated files, but keeping these
-filters explicit makes the review boundary auditable and consistent with
-CodeRabbit. Path filters exclude matching files from the reviewed diff; they do
-not remove those files from CI, builds or security scans.
+filters explicit makes the boundary auditable. Path filters exclude matching
+files from the reviewed diff; they do not remove those files from CI, builds or
+security scans.
 
 ## Triage
 
