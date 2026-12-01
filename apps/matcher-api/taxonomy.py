@@ -1,9 +1,9 @@
 """Canonical matcher taxonomy and reusable skill detection."""
 
-from dataclasses import dataclass
 import json
-from pathlib import Path
 import re
+from dataclasses import dataclass
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -29,10 +29,20 @@ SKILL_DEFINITIONS = tuple(
     for definition in TAXONOMY["skills"]
 )
 
-SKILLS = {definition.name: definition.vacancy_patterns for definition in SKILL_DEFINITIONS}
-EVIDENCE_SKILLS = {definition.name: definition.evidence_patterns for definition in SKILL_DEFINITIONS}
-SKILL_CATEGORIES = {definition.name: definition.category for definition in SKILL_DEFINITIONS}
-TRANSFERABLE_EVIDENCE = {definition.name: definition.transferable_from for definition in SKILL_DEFINITIONS if definition.transferable_from}
+SKILLS = {
+    definition.name: definition.vacancy_patterns for definition in SKILL_DEFINITIONS
+}
+EVIDENCE_SKILLS = {
+    definition.name: definition.evidence_patterns for definition in SKILL_DEFINITIONS
+}
+SKILL_CATEGORIES = {
+    definition.name: definition.category for definition in SKILL_DEFINITIONS
+}
+TRANSFERABLE_EVIDENCE = {
+    definition.name: definition.transferable_from
+    for definition in SKILL_DEFINITIONS
+    if definition.transferable_from
+}
 
 AI_TOOL_PATTERNS = tuple(TAXONOMY["aiEvidence"]["toolPatterns"])
 AI_APPLIED_PATTERNS = tuple(TAXONOMY["aiEvidence"]["appliedPatterns"])
@@ -41,7 +51,11 @@ AI_ENGINEERING_CONTEXT = re.compile(TAXONOMY["aiEvidence"]["contextPattern"], re
 
 def detect_skills(text: str) -> list[str]:
     """Return taxonomy labels explicitly present in text."""
-    return [name for name, patterns in SKILLS.items() if any(re.search(pattern, text, re.I) for pattern in patterns)]
+    return [
+        name
+        for name, patterns in SKILLS.items()
+        if any(re.search(pattern, text, re.I) for pattern in patterns)
+    ]
 
 
 def detect_evidence_skills(text: str) -> list[str]:
@@ -52,7 +66,9 @@ def detect_evidence_skills(text: str) -> list[str]:
         if name != "AI" and any(re.search(pattern, text, re.I) for pattern in patterns)
     ]
     has_ai_tool = any(re.search(pattern, text, re.I) for pattern in AI_TOOL_PATTERNS)
-    has_applied_ai = any(re.search(pattern, text, re.I) for pattern in AI_APPLIED_PATTERNS)
+    has_applied_ai = any(
+        re.search(pattern, text, re.I) for pattern in AI_APPLIED_PATTERNS
+    )
     if has_applied_ai or (has_ai_tool and AI_ENGINEERING_CONTEXT.search(text)):
         skills.append("AI")
     return skills

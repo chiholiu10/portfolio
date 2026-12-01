@@ -2,6 +2,7 @@ import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
+
 from capacity import AnalysisCapacity, CapacityBusy
 
 

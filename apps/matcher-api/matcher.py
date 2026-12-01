@@ -9,15 +9,19 @@ from taxonomy import (
 )
 from vacancy_analysis import classify_requirements, normalize_vacancy
 
+__all__ = ["detect_evidence_skills", "detect_skills", "match_vacancy"]
+
 MAX_MATCHES = 3
 
 
 def _project_skills(project: dict) -> list[str]:
-    return list(dict.fromkeys(
-        claim.get("skill")
-        for claim in project.get("claims", [])
-        if claim.get("skill") in SKILLS
-    ))
+    return list(
+        dict.fromkeys(
+            claim.get("skill")
+            for claim in project.get("claims", [])
+            if claim.get("skill") in SKILLS
+        )
+    )
 
 
 def _transferable_matches(
@@ -32,9 +36,7 @@ def _transferable_matches(
     ]
 
 
-def _ranked_project(
-    project: dict, requirements: list[str], index: int
-) -> dict | None:
+def _ranked_project(project: dict, requirements: list[str], index: int) -> dict | None:
     skills = _project_skills(project)
     exact = [requirement for requirement in requirements if requirement in skills]
     transferable = _transferable_matches(requirements, exact, skills)
@@ -62,11 +64,13 @@ def _select_complementary_matches(
     uncovered = set(requirements)
     remaining = ranked[:]
     while remaining and uncovered and len(selected) < MAX_MATCHES:
-        remaining.sort(key=lambda item: (
-            -len(set(item["match"]["skills"]) & uncovered),
-            -item["score"],
-            item["index"],
-        ))
+        remaining.sort(
+            key=lambda item: (
+                -len(set(item["match"]["skills"]) & uncovered),
+                -item["score"],
+                item["index"],
+            )
+        )
         candidate = remaining.pop(0)
         newly_covered = set(candidate["match"]["skills"]) & uncovered
         if not newly_covered:

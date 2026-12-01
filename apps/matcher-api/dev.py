@@ -1,4 +1,5 @@
 """Reload the development ASGI server when Python sources change."""
+
 import pathlib
 import signal
 import subprocess
@@ -7,7 +8,9 @@ import time
 
 
 def snapshot():
-    return {str(path): path.stat().st_mtime_ns for path in pathlib.Path(".").glob("*.py")}
+    return {
+        str(path): path.stat().st_mtime_ns for path in pathlib.Path(".").glob("*.py")
+    }
 
 
 process = subprocess.Popen([sys.executable, "server.py"])

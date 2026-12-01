@@ -68,6 +68,10 @@ jobs:
                 runtime=true
                 code=true
                 ;;
+              .coderabbit.yaml|.coderabbit/*|apps/matcher-api/SOURCERY.md|AGENTS.md)
+                web=true
+                matcher=true
+                ;;
               apps/web/*|packages/*|package.json|yarn.lock|vercel.json|eslint.config.mjs|.prettierrc.json|sonar-project.properties|scripts/prettier-styles-plugin.*)
                 web=true
                 code=true
@@ -193,6 +197,12 @@ jobs:
 
       - name: Install Python dependencies
         run: yarn setup:python
+
+      - name: Check Python formatting
+        run: yarn format:python:check
+
+      - name: Lint Python
+        run: yarn lint:python
 
       - name: Test Python matcher
         run: yarn test:python

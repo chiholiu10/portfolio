@@ -1,4 +1,5 @@
 """Private ASGI service. Logs contain request IDs and categories, never request text."""
+
 import hmac
 import json
 import logging
@@ -11,9 +12,10 @@ from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
-from request_context import request_id as current_request_id
-from matcher import match_vacancy
+
 from capacity import AnalysisCapacity, CapacityBusy
+from matcher import match_vacancy
+from request_context import request_id as current_request_id
 
 logger = logging.getLogger("matcher")
 capacity = AnalysisCapacity()
@@ -54,14 +56,23 @@ def response(status_code, payload, retry_after=None):
 @app.middleware("http")
 async def request_logging(request: Request, call_next):
     supplied = request.headers.get("X-Request-ID", "")
-    request_id = supplied if re.fullmatch(r"[a-zA-Z0-9-]{1,64}", supplied) else str(uuid.uuid4())
+    request_id = (
+        supplied if re.fullmatch(r"[a-zA-Z0-9-]{1,64}", supplied) else str(uuid.uuid4())
+    )
     context_token = current_request_id.set(request_id)
     started = time.monotonic()
     try:
         result = await call_next(request)
     except Exception as error:
-        logger.error(json.dumps({"event": "matcher_failure", "requestId": request_id,
-                                 "category": type(error).__name__}))
+        logger.error(
+            json.dumps(
+                {
+                    "event": "matcher_failure",
+                    "requestId": request_id,
+                    "category": type(error).__name__,
+                }
+            )
+        )
         result = response(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             {"code": "MATCHER_UNAVAILABLE"},
@@ -69,9 +80,16 @@ async def request_logging(request: Request, call_next):
     current_request_id.reset(context_token)
     result.headers["X-Request-ID"] = request_id
     if request.url.path == "/match":
-        logger.info(json.dumps({"event": "matcher_request", "requestId": request_id,
-                                "status": result.status_code,
-                                "durationMs": round((time.monotonic() - started) * 1000)}))
+        logger.info(
+            json.dumps(
+                {
+                    "event": "matcher_request",
+                    "requestId": request_id,
+                    "status": result.status_code,
+                    "durationMs": round((time.monotonic() - started) * 1000),
+                }
+            )
+        )
     return result
 
 
@@ -84,9 +102,7 @@ async def health():
 async def ready():
     configured = bool(os.environ.get("MATCHER_API_TOKEN"))
     status_code = (
-        status.HTTP_200_OK
-        if configured
-        else status.HTTP_503_SERVICE_UNAVAILABLE
+        status.HTTP_200_OK if configured else status.HTTP_503_SERVICE_UNAVAILABLE
     )
     return response(status_code, {"ok": configured})
 
@@ -94,8 +110,9 @@ async def ready():
 @app.post("/match")
 async def match(request: Request):
     secret = os.environ.get("MATCHER_API_TOKEN", "")
-    if not secret or not hmac.compare_digest(request.headers.get("Authorization", "").encode(),
-                                              ("Bearer " + secret).encode()):
+    if not secret or not hmac.compare_digest(
+        request.headers.get("Authorization", "").encode(), ("Bearer " + secret).encode()
+    ):
         return response(status.HTTP_401_UNAUTHORIZED, {"error": "Unauthorized"})
     body = bytearray()
     async for chunk in request.stream():
@@ -112,7 +129,9 @@ async def match(request: Request):
 
     def analyse():
         with capacity.slot():
-            return match_vacancy(payload.vacancy, [project.model_dump() for project in payload.projects])
+            return match_vacancy(
+                payload.vacancy, [project.model_dump() for project in payload.projects]
+            )
 
     try:
         result = await run_in_threadpool(analyse)
@@ -127,6 +146,13 @@ async def match(request: Request):
 
 if __name__ == "__main__":
     import uvicorn
+
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    uvicorn.run(app, host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "8000")),
-                access_log=False, limit_concurrency=64, timeout_keep_alive=5)
+    uvicorn.run(
+        app,
+        host=os.environ.get("HOST", "127.0.0.1"),
+        port=int(os.environ.get("PORT", "8000")),
+        access_log=False,
+        limit_concurrency=64,
+        timeout_keep_alive=5,
+    )
