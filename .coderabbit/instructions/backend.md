@@ -1,12 +1,3 @@
----
-id: backend-cross-file-review
-name: Backend cross-file review
-paths:
-  - "apps/matcher-api/**"
-exclude:
-  - "apps/matcher-api/test_*.py"
----
-
 Review only issues introduced by this pull request.
 
 Focus on cross-file correctness, authentication and authorization boundaries,

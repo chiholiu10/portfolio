@@ -32,6 +32,11 @@ reviews:
       architecture and module boundaries.
     code_guidelines:
       enabled: true
+      filePatterns:
+        - files: ".coderabbit/instructions/frontend.md"
+          applyTo: "apps/web/**/*.{ts,tsx,js,mjs},packages/matcher-contracts/**/*.ts"
+        - files: ".coderabbit/instructions/backend.md"
+          applyTo: "apps/matcher-api/**/*.py"
   auto_review:
     enabled: true
     incremental_review: true

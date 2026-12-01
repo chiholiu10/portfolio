@@ -1,14 +1,3 @@
----
-id: frontend-review
-name: Frontend review
-paths:
-  - "apps/web/**"
-  - "packages/matcher-contracts/**"
-exclude:
-  - "**/*.test.ts"
-  - "**/*.test.tsx"
----
-
 Review only issues introduced by this pull request.
 
 This frontend uses the Next.js Pages Router. Review Pages Router behavior,
