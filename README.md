@@ -539,8 +539,10 @@ SonarCloud requires a project imported from this public GitHub repository. Add
 the generated analysis token as the GitHub Actions secret `SONAR_TOKEN`, then
 add `SONAR_PROJECT_KEY` and `SONAR_ORGANIZATION` as repository secrets as well.
 The workflow validates all three values before analysis and waits for the remote
-Quality Gate result. Pull requests from forks skip this privileged job because
-GitHub correctly withholds repository secrets from untrusted fork workflows.
+Quality Gate result. Pull requests from forks and Dependabot skip this privileged
+job because GitHub correctly withholds repository secrets from those untrusted
+workflow contexts. Their dependency, test, container and security checks still
+run; SonarCloud runs again after the reviewed update reaches `main`.
 
 CI runs `yarn eval:matcher:check` when matcher behavior changes and
 `yarn test:docker` when runtime or container files change. Run the deterministic
