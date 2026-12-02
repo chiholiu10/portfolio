@@ -356,9 +356,11 @@ jobs:
 
       - name: Validate GitHub Actions syntax and expressions
         run: |
-          for workflow in .github/workflows/*.yml; do
-            docker run --rm -i rhysd/actionlint:1.7.12 -color < "$workflow"
-          done
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/repo:ro" \
+            -w /repo \
+            rhysd/actionlint:1.7.12 \
+            -color
 
       - name: Audit GitHub Actions security
         run: >-
