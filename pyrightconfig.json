@@ -1,0 +1,14 @@
+{
+  "include": ["apps/matcher-api"],
+  "exclude": [
+    "apps/matcher-api/.venv",
+    "apps/matcher-api/__pycache__",
+    "apps/matcher-api/dev.py",
+    "apps/matcher-api/test_*.py"
+  ],
+  "pythonVersion": "3.13",
+  "venvPath": "apps/matcher-api",
+  "venv": ".venv",
+  "typeCheckingMode": "standard",
+  "reportMissingTypeStubs": "none"
+}

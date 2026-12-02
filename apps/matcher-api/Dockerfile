@@ -9,8 +9,8 @@ RUN apt-get update \
 COPY apps/matcher-api/*.py ./
 COPY apps/matcher-api/taxonomy.json ./
 ENV HOST=0.0.0.0 PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-RUN useradd --create-home matcher
-USER matcher
+RUN useradd --create-home --uid 10001 matcher
+USER 10001
 EXPOSE 8000
-HEALTHCHECK --interval=10s --timeout=3s CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready', timeout=2)"
+HEALTHCHECK --interval=10s --timeout=3s CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready', timeout=2)"]
 CMD ["python", "server.py"]

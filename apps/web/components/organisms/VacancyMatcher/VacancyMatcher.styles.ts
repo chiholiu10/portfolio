@@ -272,7 +272,7 @@ export const MatcherSurface = styled.section.attrs({ className: "ui-section" })`
     border-color: #1947b5;
   }
   .matcher-submit:disabled {
-    opacity: 0.65;
+    opacity: 1;
     cursor: wait;
   }
   .matcher-document-status {

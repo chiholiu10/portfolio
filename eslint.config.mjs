@@ -4,6 +4,21 @@ import js from "@eslint/js";
 import globals from "globals";
 import tsPlugin from "@typescript-eslint/eslint-plugin";
 
+const serverOnlyImports = [
+  "@/lib/analytics/vacancy-usage",
+  "@/lib/career-agent/gemini",
+  "@/lib/career-agent/history",
+  "@/lib/career-agent/rate-limit",
+  "@/lib/contact/email",
+  "@/lib/contentful/client",
+];
+
+const serverOnlyImportRestriction = {
+  group: serverOnlyImports,
+  message:
+    "Server-only modules must stay behind an API route or server data boundary.",
+};
+
 const config = [
   { ignores: ["**/.next/**", "**/.venv/**", "**/next-env.d.ts"] },
   {
@@ -81,6 +96,7 @@ const config = [
         "error",
         {
           patterns: [
+            serverOnlyImportRestriction,
             {
               group: [
                 "**/contentful/**",
@@ -91,6 +107,18 @@ const config = [
                 "Load CMS data in lib/contentful and pass it through page props.",
             },
           ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["apps/web/pages/**/*.{ts,tsx}"],
+    ignores: ["apps/web/pages/api/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [serverOnlyImportRestriction],
         },
       ],
     },
@@ -109,6 +137,7 @@ const config = [
         "error",
         {
           patterns: [
+            serverOnlyImportRestriction,
             {
               group: forbidden,
               message:

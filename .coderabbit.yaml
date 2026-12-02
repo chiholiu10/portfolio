@@ -13,7 +13,6 @@ reviews:
       - "!**/__pycache__/**"
       - "!**/generated/**"
       - "!**/fixtures/**"
-      - "!**/migrations/**"
       - "!coverage/**"
       - "!playwright-report/**"
       - "!test-results/**"
@@ -37,6 +36,8 @@ reviews:
           applyTo: "apps/web/**/*.{ts,tsx,js,mjs},packages/matcher-contracts/**/*.ts"
         - files: ".coderabbit/instructions/backend.md"
           applyTo: "apps/matcher-api/**/*.py"
+        - files: ".coderabbit/instructions/database.md"
+          applyTo: "supabase/**/*.sql"
   auto_review:
     enabled: true
     incremental_review: true

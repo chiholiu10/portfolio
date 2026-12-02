@@ -63,6 +63,7 @@ jobs:
           done
           exit "$missing"
 
+      # zizmor: ignore[adhoc-packages] -- a pinned deployment CLI is intentionally bootstrapped on the ephemeral runner.
       - name: 2 · Install Vercel CLI
         run: npm install --global --ignore-scripts vercel@65.10.0
 
@@ -103,6 +104,8 @@ jobs:
           STAGED_URL: ${{ steps.deploy.outputs.url }}
           VERIFIED_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
+          # shellcheck disable=SC2006
+          # Backticks below are literal Markdown code delimiters.
           cat >> "$GITHUB_STEP_SUMMARY" <<EOF
           # Verified production release
 

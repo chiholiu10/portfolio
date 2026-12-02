@@ -261,7 +261,9 @@ export function VacancyMatcher({ data, onJourneyChange }: VacancyMatcherProps) {
         className="matcher-form"
         id="matcher-form"
         ref={formRef}
-        style={formFocused ? { opacity: 1, y: 0 } : formStyle}
+        style={
+          formFocused ? { opacity: 1, y: 0 } : { ...formStyle, opacity: 1 }
+        }
         onFocusCapture={() => setFormFocused(true)}
         onSubmit={submit}
         aria-busy={pending || documentPending}

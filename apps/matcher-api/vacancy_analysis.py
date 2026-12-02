@@ -109,7 +109,9 @@ def _skill_details(vacancy: str, requirements: list[str]) -> list[dict]:
                 "name": name,
                 "category": SKILL_CATEGORIES[name],
                 "priority": max(
-                    priorities, key=PRIORITY_WEIGHT.get, default="must-have"
+                    priorities,
+                    key=lambda priority: PRIORITY_WEIGHT[priority],
+                    default="must-have",
                 ),
             }
         )

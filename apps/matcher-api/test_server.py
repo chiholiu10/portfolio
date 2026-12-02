@@ -1,7 +1,9 @@
 """Exercise the real ASGI boundary without calling Gemini or storing vacancies."""
 
+import json
 import os
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -37,6 +39,11 @@ PAYLOAD = {
         }
     ],
 }
+
+CONTRACT_FIXTURE = (
+    Path(__file__).parents[2]
+    / "packages/matcher-contracts/fixtures/service-response.json"
+)
 
 
 class ServerTests(unittest.TestCase):
@@ -82,8 +89,8 @@ class ServerTests(unittest.TestCase):
         result = self.client.post("/match", json=PAYLOAD, headers=self.headers)
         self.assertEqual(result.status_code, 200)
         self.assertEqual(result.headers["X-Request-ID"], "test-request")
-        self.assertEqual(result.json()["mode"], "keywords")
-        self.assertEqual(result.json()["matches"][0]["id"], "example")
+        expected = json.loads(CONTRACT_FIXTURE.read_text(encoding="utf-8"))
+        self.assertEqual(result.json(), expected)
 
     def test_capacity_rejects_then_recovers(self):
         with patch.object(

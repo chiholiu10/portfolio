@@ -4,7 +4,8 @@ WORKDIR /workspace
 COPY package.json yarn.lock ./
 COPY apps/web/package.json apps/web/package.json
 COPY packages/matcher-contracts/package.json packages/matcher-contracts/package.json
-RUN yarn install --frozen-lockfile --non-interactive --ignore-scripts
+RUN yarn install --frozen-lockfile --non-interactive --ignore-scripts && \
+    yarn cache clean
 
 FROM dependencies AS builder
 COPY . .
@@ -21,8 +22,8 @@ RUN addgroup --system --gid 1001 nodejs && \
 COPY --from=builder --chown=nextjs:nodejs /workspace/apps/web/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /workspace/apps/web/.next/static ./apps/web/.next/static
 COPY --from=builder --chown=nextjs:nodejs /workspace/apps/web/public ./apps/web/public
-USER nextjs
+USER 1001
 EXPOSE 3100
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:3100/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+  CMD ["node", "-e", "fetch('http://127.0.0.1:3100/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
 CMD ["node", "apps/web/server.js"]

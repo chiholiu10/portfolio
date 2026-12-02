@@ -147,7 +147,7 @@ class MatcherTests(unittest.TestCase):
 
     @patch(
         "matcher.extract_requirements",
-        side_effect=lambda text: (detect_skills(text), "keywords"),
+        side_effect=lambda text: (detect_skills(text), [], "keywords"),
     )
     def test_does_not_treat_lead_yourself_as_seniority(self, _extract):
         result = match_vacancy(
@@ -161,7 +161,7 @@ class MatcherTests(unittest.TestCase):
 
     @patch(
         "matcher.extract_requirements",
-        side_effect=lambda text: (detect_skills(text), "keywords"),
+        side_effect=lambda text: (detect_skills(text), [], "keywords"),
     )
     def test_classifies_dutch_profile_requirements_in_english(self, _extract):
         result = match_vacancy(

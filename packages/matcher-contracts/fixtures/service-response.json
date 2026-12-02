@@ -1,0 +1,26 @@
+{
+  "mode": "keywords",
+  "requirements": ["React", "TypeScript"],
+  "requirementDetails": [
+    {
+      "name": "React",
+      "category": "technology",
+      "priority": "must-have"
+    },
+    {
+      "name": "TypeScript",
+      "category": "technology",
+      "priority": "must-have"
+    }
+  ],
+  "missing": [],
+  "matches": [
+    {
+      "id": "example",
+      "title": "Example",
+      "evidence": "Example",
+      "skills": ["React", "TypeScript"],
+      "transferableSkills": []
+    }
+  ]
+}

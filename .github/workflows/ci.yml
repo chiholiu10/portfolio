@@ -28,6 +28,8 @@ jobs:
       matcher: ${{ steps.scope.outputs.matcher }}
       runtime: ${{ steps.scope.outputs.runtime }}
       code: ${{ steps.scope.outputs.code }}
+      base: ${{ steps.scope.outputs.base }}
+      risk: ${{ steps.scope.outputs.risk }}
       summary: ${{ steps.scope.outputs.summary }}
 
     steps:
@@ -48,16 +50,21 @@ jobs:
           matcher=false
           runtime=false
           code=false
+          risk=low
 
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             changed_files="__all__"
+            base="$(git rev-parse HEAD^)"
           elif [ "$EVENT_NAME" = "pull_request" ]; then
             git fetch --no-tags origin "$BASE_REF"
+            base="$(git merge-base "origin/$BASE_REF" HEAD)"
             changed_files="$(git diff --name-only "origin/$BASE_REF...HEAD")"
           elif [ -n "$BEFORE_SHA" ] && ! printf '%s' "$BEFORE_SHA" | grep -Eq '^0+$'; then
+            base="$BEFORE_SHA"
             changed_files="$(git diff --name-only "$BEFORE_SHA...HEAD")"
           else
             changed_files="__all__"
+            base="$(git rev-parse HEAD^)"
           fi
 
           while IFS= read -r file; do
@@ -67,10 +74,27 @@ jobs:
                 matcher=true
                 runtime=true
                 code=true
+                risk=high
                 ;;
               .coderabbit.yaml|.coderabbit/*|apps/matcher-api/SOURCERY.md|AGENTS.md)
                 web=true
                 matcher=true
+                ;;
+              pyrightconfig.json)
+                matcher=true
+                code=true
+                ;;
+              packages/matcher-contracts/*)
+                web=true
+                matcher=true
+                code=true
+                ;;
+              evaluation/career-agent-*)
+                web=true
+                code=true
+                ;;
+              supabase/*)
+                code=true
                 ;;
               apps/web/*|packages/*|package.json|yarn.lock|vercel.json|eslint.config.mjs|.prettierrc.json|sonar-project.properties|scripts/prettier-styles-plugin.*)
                 web=true
@@ -91,15 +115,28 @@ jobs:
                 code=true
                 ;;
             esac
+
+            case "$file" in
+              supabase/*|.github/workflows/*|apps/web/pages/api/*|apps/matcher-api/server.py|packages/matcher-contracts/*|apps/web/lib/career-agent/*|evaluation/*)
+                risk=high
+                ;;
+              apps/web/*|apps/matcher-api/*|packages/*|scripts/*)
+                if [ "$risk" = "low" ]; then risk=medium; fi
+                ;;
+            esac
           done <<< "$changed_files"
 
-          summary="web=$web, matcher=$matcher, runtime=$runtime, security=$code"
-          echo "web=$web" >> "$GITHUB_OUTPUT"
-          echo "matcher=$matcher" >> "$GITHUB_OUTPUT"
-          echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "summary=$summary" >> "$GITHUB_OUTPUT"
-          printf '### Change scope\n\n`%s`\n' "$summary" >> "$GITHUB_STEP_SUMMARY"
+          summary="risk=$risk, web=$web, matcher=$matcher, runtime=$runtime, security=$code"
+          {
+            echo "web=$web"
+            echo "matcher=$matcher"
+            echo "runtime=$runtime"
+            echo "code=$code"
+            echo "base=$base"
+            echo "risk=$risk"
+            echo "summary=$summary"
+          } >> "$GITHUB_OUTPUT"
+          printf "### Change scope\n\n\`%s\`\n" "$summary" >> "$GITHUB_STEP_SUMMARY"
 
   repository:
     name: 2 · Repository integrity
@@ -131,6 +168,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Node.js
@@ -153,7 +191,15 @@ jobs:
         run: yarn typecheck
 
       - name: Run unit tests
-        run: yarn test --runInBand --ci
+        run: yarn test --runInBand --ci --coverage
+
+      - name: Enforce changed-line coverage for behavior-heavy components
+        env:
+          COVERAGE_BASE_SHA: ${{ needs.changes.outputs.base }}
+        run: yarn test:changed-coverage
+
+      - name: Evaluate deterministic Career Agent safeguards
+        run: yarn eval:career-agent:check
 
       - name: Test security checks, including failure detection
         run: yarn test:security
@@ -203,6 +249,9 @@ jobs:
 
       - name: Lint Python
         run: yarn lint:python
+
+      - name: Typecheck Python
+        run: yarn typecheck:python
 
       - name: Test Python matcher
         run: yarn test:python
@@ -291,6 +340,41 @@ jobs:
           exit-code: 1
           format: table
           skip-dirs: node_modules,apps/web/.next,apps/matcher-api/.venv
+
+  review-infrastructure:
+    name: 3I · Workflow and container lint
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Validate GitHub Actions syntax and expressions
+        run: |
+          for workflow in .github/workflows/*.yml; do
+            docker run --rm -i rhysd/actionlint:1.7.12 -color < "$workflow"
+          done
+
+      - name: Audit GitHub Actions security
+        run: >-
+          docker run --rm
+          -v "$GITHUB_WORKSPACE:/repo:ro"
+          -w /repo
+          ghcr.io/zizmorcore/zizmor:1.33.1
+          --min-confidence high
+          --min-severity high
+          .github/workflows
+
+      - name: Lint Dockerfiles
+        run: |
+          for dockerfile in apps/web/Dockerfile apps/matcher-api/Dockerfile; do
+            docker run --rm -i hadolint/hadolint:v2.15.1-alpine < "$dockerfile"
+          done
 
   container-security:
     name: 3F · Container security
@@ -420,6 +504,7 @@ jobs:
         container-security,
         sonarcloud,
         dependency-review,
+        review-infrastructure,
       ]
     runs-on: ubuntu-latest
     timeout-minutes: 3
@@ -438,6 +523,7 @@ jobs:
           CONTAINER_SECURITY: ${{ needs.container-security.result }}
           SONARCLOUD: ${{ needs.sonarcloud.result }}
           DEPENDENCIES: ${{ needs.dependency-review.result }}
+          REVIEW_INFRASTRUCTURE: ${{ needs.review-infrastructure.result }}
         run: |
           failed=false
           {
@@ -455,6 +541,7 @@ jobs:
             echo '  A --> G[Container security]'
             echo '  A --> H[SonarCloud]'
             echo '  A --> I[Dependency review]'
+            echo '  A --> K[Workflow and container lint]'
             echo '  B --> J[Quality gate]'
             echo '  C --> J'
             echo '  D --> J'
@@ -463,6 +550,7 @@ jobs:
             echo '  G --> J'
             echo '  H --> J'
             echo '  I --> J'
+            echo '  K --> J'
             echo '```'
             echo
             echo '| Check | Result |'
@@ -477,12 +565,13 @@ jobs:
             echo "| Container security | $CONTAINER_SECURITY |"
             echo "| SonarCloud quality gate | $SONARCLOUD |"
             echo "| Dependency review | $DEPENDENCIES |"
+            echo "| Workflow and container lint | $REVIEW_INFRASTRUCTURE |"
             echo
-            echo 'A `skipped` result means that check was not required for this revision or event.'
+            echo "A \`skipped\` result means that check was not required for this revision or event."
             echo
           } >> "$GITHUB_STEP_SUMMARY"
 
-          for result in "$CHANGES" "$REPOSITORY" "$WEB" "$MATCHER" "$RUNTIME" "$SECURITY" "$REPOSITORY_SECURITY" "$CONTAINER_SECURITY" "$SONARCLOUD" "$DEPENDENCIES"; do
+          for result in "$CHANGES" "$REPOSITORY" "$WEB" "$MATCHER" "$RUNTIME" "$SECURITY" "$REPOSITORY_SECURITY" "$CONTAINER_SECURITY" "$SONARCLOUD" "$DEPENDENCIES" "$REVIEW_INFRASTRUCTURE"; do
             if [ "$result" = "failure" ] || [ "$result" = "cancelled" ]; then
               failed=true
             fi
