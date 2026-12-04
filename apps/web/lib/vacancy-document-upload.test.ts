@@ -24,8 +24,12 @@ const convertHeic = jest.mocked(
   (jest.requireMock("heic2any") as typeof import("heic2any")).default,
 );
 const originalCreateImageBitmap = window.createImageBitmap;
+const originalImage = window.Image;
 const originalGetContext = HTMLCanvasElement.prototype.getContext;
 const originalToBlob = HTMLCanvasElement.prototype.toBlob;
+const originalCreateObjectURL = URL.createObjectURL;
+const originalRevokeObjectURL = URL.revokeObjectURL;
+const bitmapClose = jest.fn();
 const canvasSizes: Array<{ width: number; height: number; quality?: number }> =
   [];
 
@@ -36,7 +40,7 @@ beforeEach(() => {
     value: jest.fn(async () => ({
       width: 4_000,
       height: 3_000,
-      close: jest.fn(),
+      close: bitmapClose,
     })),
   });
   Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
@@ -59,6 +63,7 @@ beforeEach(() => {
 
 afterEach(() => {
   convertHeic.mockReset();
+  bitmapClose.mockReset();
   if (originalCreateImageBitmap) {
     Object.defineProperty(window, "createImageBitmap", {
       configurable: true,
@@ -74,6 +79,18 @@ afterEach(() => {
   Object.defineProperty(HTMLCanvasElement.prototype, "toBlob", {
     configurable: true,
     value: originalToBlob,
+  });
+  Object.defineProperty(window, "Image", {
+    configurable: true,
+    value: originalImage,
+  });
+  Object.defineProperty(URL, "createObjectURL", {
+    configurable: true,
+    value: originalCreateObjectURL,
+  });
+  Object.defineProperty(URL, "revokeObjectURL", {
+    configurable: true,
+    value: originalRevokeObjectURL,
   });
 });
 
@@ -91,12 +108,35 @@ describe("vacancy document preparation", () => {
     expect(window.createImageBitmap).not.toHaveBeenCalled();
   });
 
+  it("uses the filename extension when the phone omits its MIME type", async () => {
+    const pdf = new File(["%PDF-1.7"], "vacancy.pdf", { type: "" });
+
+    await expect(prepareVacancyDocument(pdf)).resolves.toMatchObject({
+      fileName: "vacancy.pdf",
+      mimeType: "application/pdf",
+    });
+  });
+
+  it("rejects PDFs that exceed the API request limit", async () => {
+    const pdf = new File(["%PDF-1.7"], "vacancy.pdf", {
+      type: "application/pdf",
+    });
+    Object.defineProperty(pdf, "size", {
+      configurable: true,
+      value: MAX_VACANCY_DOCUMENT_BYTES + 1,
+    });
+
+    await expect(prepareVacancyDocument(pdf)).rejects.toBeInstanceOf(
+      UnsupportedVacancyDocumentError,
+    );
+  });
+
   it("converts HEIC to a resized JPEG before upload", async () => {
     convertHeic.mockResolvedValue(
       new Blob(["decoded heic"], { type: "image/jpeg" }),
     );
     const heic = new File(["camera image"], "camera.heic", {
-      type: "image/heic",
+      type: "application/octet-stream",
     });
 
     const prepared = await prepareVacancyDocument(heic);
@@ -112,6 +152,32 @@ describe("vacancy document preparation", () => {
       fileName: "vacancy-photo.jpg",
       mimeType: "image/jpeg",
     });
+  });
+
+  it("accepts HEIC converter frame arrays", async () => {
+    convertHeic.mockResolvedValue([
+      new Blob(["decoded frame"], { type: "image/jpeg" }),
+    ]);
+    const heic = new File(["camera image"], "camera.heic", {
+      type: "image/heic",
+    });
+
+    await expect(prepareVacancyDocument(heic)).resolves.toMatchObject({
+      mimeType: "image/jpeg",
+    });
+  });
+
+  it("reports HEIC converter output that is not JPEG", async () => {
+    convertHeic.mockResolvedValue(
+      new Blob(["not jpeg"], { type: "image/png" }),
+    );
+    const heic = new File(["camera image"], "camera.heic", {
+      type: "image/heic",
+    });
+
+    await expect(prepareVacancyDocument(heic)).rejects.toThrow(
+      "HEIF image conversion failed",
+    );
   });
 
   it("accepts large camera originals but rejects inputs beyond the safe decode limit", async () => {
@@ -137,6 +203,172 @@ describe("vacancy document preparation", () => {
     await expect(prepareVacancyDocument(oversizedPhoto)).rejects.toBeInstanceOf(
       UnsupportedVacancyDocumentError,
     );
+  });
+
+  it("reduces dimensions when JPEG quality alone cannot meet the upload limit", async () => {
+    const oversizedJpeg = new Blob(["x"], { type: "image/jpeg" });
+    Object.defineProperty(oversizedJpeg, "size", {
+      configurable: true,
+      value: MAX_VACANCY_DOCUMENT_BYTES + 1,
+    });
+    Object.defineProperty(HTMLCanvasElement.prototype, "toBlob", {
+      configurable: true,
+      value: function (
+        this: HTMLCanvasElement,
+        callback: Parameters<HTMLCanvasElement["toBlob"]>[0],
+        type?: string,
+        quality?: number,
+      ) {
+        canvasSizes.push({ width: this.width, height: this.height, quality });
+        callback(
+          this.width > 1_638
+            ? oversizedJpeg
+            : new Blob(["compressed photo"], { type }),
+        );
+      },
+    });
+
+    const prepared = await prepareVacancyDocument(
+      new File(["large photo"], "camera.jpg", { type: "image/jpeg" }),
+    );
+
+    expect(canvasSizes.slice(0, 4).every(({ width }) => width === 2_048)).toBe(
+      true,
+    );
+    expect(canvasSizes[4]?.width).toBe(1_638);
+    expect(prepared.file.size).toBeLessThanOrEqual(MAX_VACANCY_DOCUMENT_BYTES);
+  });
+
+  it("fails cleanly when the browser cannot create a 2D canvas context", async () => {
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      configurable: true,
+      value: () => null,
+    });
+
+    await expect(
+      prepareVacancyDocument(
+        new File(["image"], "camera.jpg", { type: "image/jpeg" }),
+      ),
+    ).rejects.toThrow("Image canvas is unavailable");
+    expect(bitmapClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("fails when the browser cannot encode JPEG data", async () => {
+    Object.defineProperty(HTMLCanvasElement.prototype, "toBlob", {
+      configurable: true,
+      value: function (callback: Parameters<HTMLCanvasElement["toBlob"]>[0]) {
+        callback(null);
+      },
+    });
+
+    await expect(
+      prepareVacancyDocument(
+        new File(["image"], "camera.jpg", { type: "image/jpeg" }),
+      ),
+    ).rejects.toThrow("JPEG encoding failed");
+    expect(bitmapClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to the image element when ImageBitmap decoding is unavailable", async () => {
+    Object.defineProperty(window, "createImageBitmap", {
+      configurable: true,
+      value: undefined,
+    });
+    const revokeObjectURL = jest.fn();
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      value: jest.fn(() => "blob:vacancy-photo"),
+    });
+    Object.defineProperty(URL, "revokeObjectURL", {
+      configurable: true,
+      value: revokeObjectURL,
+    });
+    class ImageElementFallback {
+      naturalWidth = 800;
+      naturalHeight = 600;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+
+      set src(_value: string) {
+        this.onload?.();
+      }
+    }
+    Object.defineProperty(window, "Image", {
+      configurable: true,
+      value: ImageElementFallback,
+    });
+
+    await expect(
+      prepareVacancyDocument(
+        new File(["image"], "camera.jpg", { type: "image/jpeg" }),
+      ),
+    ).resolves.toMatchObject({ mimeType: "image/jpeg" });
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:vacancy-photo");
+  });
+
+  it("releases the fallback image URL when image decoding fails", async () => {
+    Object.defineProperty(window, "createImageBitmap", {
+      configurable: true,
+      value: undefined,
+    });
+    const revokeObjectURL = jest.fn();
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      value: jest.fn(() => "blob:broken-photo"),
+    });
+    Object.defineProperty(URL, "revokeObjectURL", {
+      configurable: true,
+      value: revokeObjectURL,
+    });
+    class ImageElementFallback {
+      naturalWidth = 0;
+      naturalHeight = 0;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+
+      set src(_value: string) {
+        this.onerror?.();
+      }
+    }
+    Object.defineProperty(window, "Image", {
+      configurable: true,
+      value: ImageElementFallback,
+    });
+
+    await expect(
+      prepareVacancyDocument(
+        new File(["broken"], "camera.jpg", { type: "image/jpeg" }),
+      ),
+    ).rejects.toThrow("Image decoding failed");
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:broken-photo");
+  });
+
+  it("rejects images that remain over the upload limit after repeated resizing", async () => {
+    const oversizedJpeg = new Blob(["x"], { type: "image/jpeg" });
+    Object.defineProperty(oversizedJpeg, "size", {
+      configurable: true,
+      value: MAX_VACANCY_DOCUMENT_BYTES + 1,
+    });
+    Object.defineProperty(HTMLCanvasElement.prototype, "toBlob", {
+      configurable: true,
+      value: function (
+        this: HTMLCanvasElement,
+        callback: Parameters<HTMLCanvasElement["toBlob"]>[0],
+        _type?: string,
+        quality?: number,
+      ) {
+        canvasSizes.push({ width: this.width, height: this.height, quality });
+        callback(oversizedJpeg);
+      },
+    });
+
+    await expect(
+      prepareVacancyDocument(
+        new File(["image"], "camera.jpg", { type: "image/jpeg" }),
+      ),
+    ).rejects.toThrow("Image could not be compressed to the upload limit");
+    expect(canvasSizes).toHaveLength(28);
+    expect(bitmapClose).toHaveBeenCalledTimes(1);
   });
 
   it("rejects unsupported image formats instead of sending them unchanged", async () => {
