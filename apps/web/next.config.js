@@ -55,6 +55,7 @@ const nextConfig = {
       "img-src 'self' data: blob: https://res.cloudinary.com https://images.ctfassets.net",
       "font-src 'self' data:",
       "connect-src 'self'",
+      "worker-src 'self' blob:",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",

@@ -5,6 +5,7 @@ import type { HomeSections } from "@/lib/content-model";
 import {
   afterEach,
   beforeAll,
+  beforeEach,
   describe,
   expect,
   it,
@@ -76,6 +77,10 @@ const response = (body: unknown, status = 200) =>
     json: async () => body,
   }) as Response;
 
+const originalCreateImageBitmap = window.createImageBitmap;
+const originalGetContext = HTMLCanvasElement.prototype.getContext;
+const originalToBlob = HTMLCanvasElement.prototype.toBlob;
+
 beforeAll(() => {
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
@@ -103,7 +108,47 @@ beforeAll(() => {
 
 afterEach(() => {
   jest.restoreAllMocks();
+  if (originalCreateImageBitmap) {
+    Object.defineProperty(window, "createImageBitmap", {
+      configurable: true,
+      value: originalCreateImageBitmap,
+    });
+  } else {
+    Reflect.deleteProperty(window, "createImageBitmap");
+  }
+  Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+    configurable: true,
+    value: originalGetContext,
+  });
+  Object.defineProperty(HTMLCanvasElement.prototype, "toBlob", {
+    configurable: true,
+    value: originalToBlob,
+  });
   Reflect.deleteProperty(window, "fetch");
+});
+
+beforeEach(() => {
+  Object.defineProperty(window, "createImageBitmap", {
+    configurable: true,
+    value: jest.fn(async () => ({
+      width: 4_000,
+      height: 3_000,
+      close: jest.fn(),
+    })),
+  });
+  Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+    configurable: true,
+    value: () => ({ drawImage: jest.fn() }),
+  });
+  Object.defineProperty(HTMLCanvasElement.prototype, "toBlob", {
+    configurable: true,
+    value: function (
+      callback: Parameters<HTMLCanvasElement["toBlob"]>[0],
+      type?: string,
+    ) {
+      callback(new Blob(["normalized image"], { type }));
+    },
+  });
 });
 
 describe("VacancyMatcher document upload", () => {
@@ -144,7 +189,7 @@ describe("VacancyMatcher document upload", () => {
     },
   );
 
-  it("processes an HEIC camera photo and clears the file input", async () => {
+  it("normalizes a camera photo before upload and clears the file input", async () => {
     const extractedText =
       "Senior frontend vacancy requiring React, TypeScript, accessibility and close product collaboration.";
     const fetchMock = jest
@@ -160,8 +205,8 @@ describe("VacancyMatcher document upload", () => {
     const input = screen.getByLabelText(
       "Upload screenshot or PDF",
     ) as HTMLInputElement;
-    const file = new File(["camera image"], "vacancy.heic", {
-      type: "image/heic",
+    const file = new File(["camera image"], "vacancy.jpg", {
+      type: "image/jpeg",
     });
 
     fireEvent.change(input, { target: { files: [file] } });
@@ -169,7 +214,10 @@ describe("VacancyMatcher document upload", () => {
     expect(input.value).toBe("");
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(
-      JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)).mimeType,
-    ).toBe("image/heic");
+      JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)),
+    ).toMatchObject({
+      fileName: "vacancy-photo.jpg",
+      mimeType: "image/jpeg",
+    });
   });
 });

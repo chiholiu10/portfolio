@@ -23,11 +23,11 @@ import {
   loadEvidenceJourneyResult,
   saveEvidenceJourneyResult,
 } from "@/lib/evidence-journey-session";
+import { vacancyDocumentResponseSchema } from "@/lib/vacancy-document";
 import {
-  isAcceptedVacancyDocument,
-  MAX_VACANCY_DOCUMENT_BYTES,
-  vacancyDocumentResponseSchema,
-} from "@/lib/vacancy-document";
+  prepareVacancyDocument,
+  UnsupportedVacancyDocumentError,
+} from "@/lib/vacancy-document-upload";
 
 import type { HomeSections } from "@/lib/content-model";
 
@@ -164,23 +164,16 @@ export function VacancyMatcher({ data, onJourneyChange }: VacancyMatcherProps) {
   const extractDocument = async (file: File) => {
     setDocumentMessage("");
     setError("");
-    if (
-      !isAcceptedVacancyDocument(file.type) ||
-      file.size > MAX_VACANCY_DOCUMENT_BYTES
-    ) {
-      setDocumentMessage(copy.uploadUnsupported);
-      return;
-    }
-
     setDocumentPending(true);
     try {
-      const data = await readFileAsBase64(file);
+      const prepared = await prepareVacancyDocument(file);
+      const data = await readFileAsBase64(prepared.file);
       const response = await fetch("/api/vacancy-extract", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          fileName: file.name,
-          mimeType: file.type,
+          fileName: prepared.fileName,
+          mimeType: prepared.mimeType,
           data,
         }),
         signal: AbortSignal.timeout(35_000),
@@ -191,8 +184,12 @@ export function VacancyMatcher({ data, onJourneyChange }: VacancyMatcherProps) {
       setVacancy(extracted.text);
       const matched = await runMatch(extracted.text);
       if (matched) setDocumentMessage(copy.uploadSuccess);
-    } catch {
-      setDocumentMessage(copy.uploadError);
+    } catch (failure) {
+      setDocumentMessage(
+        failure instanceof UnsupportedVacancyDocumentError
+          ? copy.uploadUnsupported
+          : copy.uploadError,
+      );
     } finally {
       setDocumentPending(false);
     }
