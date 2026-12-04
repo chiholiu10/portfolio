@@ -4,6 +4,10 @@ import { hashValue } from "@/lib/career-agent/privacy";
 import { consumeDistributedRateLimit } from "@/lib/career-agent/rate-limit";
 import { HTTP_STATUS } from "@/lib/http/status";
 import {
+  getTrustedClientAddress,
+  isAllowedRequestOrigin,
+} from "@/lib/api/request-security";
+import {
   decodedDocumentSize,
   hasMatchingDocumentSignature,
   MAX_VACANCY_DOCUMENT_BYTES,
@@ -90,16 +94,7 @@ export default async function handler(
       .status(HTTP_STATUS.METHOD_NOT_ALLOWED)
       .json({ error: "Use POST." });
   }
-  try {
-    if (
-      req.headers.origin &&
-      new URL(req.headers.origin).host !== req.headers.host
-    ) {
-      return res
-        .status(HTTP_STATUS.FORBIDDEN)
-        .json({ error: "This request is not allowed." });
-    }
-  } catch {
+  if (!isAllowedRequestOrigin(req, "VACANCY_ALLOWED_ORIGINS")) {
     return res
       .status(HTTP_STATUS.FORBIDDEN)
       .json({ error: "This request is not allowed." });
@@ -114,29 +109,28 @@ export default async function handler(
       .status(HTTP_STATUS.BAD_REQUEST)
       .json({ error: "Upload a supported document of no more than 3 MB." });
   }
-  const documentBytes = Buffer.from(parsed.data.data, "base64");
-  if (!hasMatchingDocumentSignature(parsed.data.mimeType, documentBytes)) {
-    return res
-      .status(HTTP_STATUS.UNSUPPORTED_MEDIA_TYPE)
-      .json({ error: "The file content does not match its document type." });
-  }
-
   try {
-    const address =
-      req.headers["x-vercel-forwarded-for"] ||
-      req.socket.remoteAddress ||
-      "unknown";
+    const address = getTrustedClientAddress(req);
     if (process.env.NODE_ENV === "production") {
       const secret = process.env.CAREER_AGENT_HASH_SECRET;
       if (!secret) throw new Error("Rate limiting is not configured");
       const addressHash = await hashValue(String(address), secret);
-      const limit = await consumeDistributedRateLimit(
-        `vacancy-document:${addressHash}`,
-        3,
-        60_000,
-      );
-      if (!limit.allowed) {
-        res.setHeader("Retry-After", limit.retryAfterSeconds);
+      const [clientLimit, globalLimit] = await Promise.all([
+        consumeDistributedRateLimit(
+          `vacancy-document:${addressHash}`,
+          3,
+          60_000,
+        ),
+        consumeDistributedRateLimit("vacancy-document:global", 120, 60_000),
+      ]);
+      if (!clientLimit.allowed || !globalLimit.allowed) {
+        res.setHeader(
+          "Retry-After",
+          Math.max(
+            clientLimit.retryAfterSeconds,
+            globalLimit.retryAfterSeconds,
+          ),
+        );
         return res
           .status(HTTP_STATUS.TOO_MANY_REQUESTS)
           .json({ error: "Please wait before uploading another document." });
@@ -152,6 +146,13 @@ export default async function handler(
           .json({ error: "Please wait before uploading another document." });
       }
       localRequests.set(key, now);
+    }
+
+    const documentBytes = Buffer.from(parsed.data.data, "base64");
+    if (!hasMatchingDocumentSignature(parsed.data.mimeType, documentBytes)) {
+      return res
+        .status(HTTP_STATUS.UNSUPPORTED_MEDIA_TYPE)
+        .json({ error: "The file content does not match its document type." });
     }
 
     const text = await requestExtraction(

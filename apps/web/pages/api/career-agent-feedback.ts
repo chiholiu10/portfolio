@@ -4,6 +4,10 @@ import { logCareerAgentFeedback } from "@/lib/career-agent/history";
 import { hashValue } from "@/lib/career-agent/privacy";
 import { consumeDistributedRateLimit } from "@/lib/career-agent/rate-limit";
 import { HTTP_STATUS } from "@/lib/http/status";
+import {
+  getTrustedClientAddress,
+  isAllowedRequestOrigin,
+} from "@/lib/api/request-security";
 
 const requestSchema = z.object({
   feedbackId: z.string().trim().min(1).max(200).optional(),
@@ -15,35 +19,6 @@ const requestSchema = z.object({
 
 type ApiResponse =
   { ok: true; feedbackId?: string } | { error: string; code: string };
-
-const isAllowedOrigin = (request: NextApiRequest) => {
-  const { origin } = request.headers;
-  if (!origin) return true;
-
-  const allowedOrigins = (process.env.CAREER_AGENT_ALLOWED_ORIGINS || "")
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean);
-
-  try {
-    const originHost = new URL(origin).host;
-    return (
-      originHost === request.headers.host || allowedOrigins.includes(origin)
-    );
-  } catch {
-    return false;
-  }
-};
-
-const getClientAddress = (request: NextApiRequest) => {
-  const forwarded =
-    request.headers["x-vercel-forwarded-for"] ||
-    request.headers["x-forwarded-for"];
-  const value = Array.isArray(forwarded) ? forwarded[0] : forwarded;
-  return (
-    value?.split(",")[0]?.trim() || request.socket.remoteAddress || "unknown"
-  );
-};
 
 export default async function handler(
   request: NextApiRequest,
@@ -66,7 +41,7 @@ export default async function handler(
     });
   }
 
-  if (!isAllowedOrigin(request)) {
+  if (!isAllowedRequestOrigin(request, "CAREER_AGENT_ALLOWED_ORIGINS")) {
     return response.status(HTTP_STATUS.FORBIDDEN).json({
       error: "Request origin is not allowed.",
       code: "ORIGIN_NOT_ALLOWED",
@@ -98,7 +73,7 @@ export default async function handler(
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     "";
   const clientAddressHash = await hashValue(
-    getClientAddress(request),
+    getTrustedClientAddress(request),
     hashingSecret,
   );
 

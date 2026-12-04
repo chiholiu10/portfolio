@@ -7,39 +7,14 @@ import { sendContactEmails } from "@/lib/contact/email";
 import { hashValue } from "@/lib/career-agent/privacy";
 import { consumeDistributedRateLimit } from "@/lib/career-agent/rate-limit";
 import { HTTP_STATUS } from "@/lib/http/status";
+import {
+  getTrustedClientAddress,
+  isAllowedRequestOrigin,
+} from "@/lib/api/request-security";
 
 type ApiResponse =
   | { ok: true; requestId: string }
   | { error: string; code: string; requestId?: string };
-
-const isAllowedOrigin = (request: NextApiRequest) => {
-  const { origin } = request.headers;
-  if (!origin) return true;
-
-  const allowedOrigins = (process.env.CONTACT_ALLOWED_ORIGINS || "")
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean);
-
-  try {
-    return (
-      new URL(origin).host === request.headers.host ||
-      allowedOrigins.includes(origin)
-    );
-  } catch {
-    return false;
-  }
-};
-
-const getClientAddress = (request: NextApiRequest) => {
-  const forwarded =
-    request.headers["x-vercel-forwarded-for"] ||
-    request.headers["x-forwarded-for"];
-  const value = Array.isArray(forwarded) ? forwarded[0] : forwarded;
-  return (
-    value?.split(",")[0]?.trim() || request.socket.remoteAddress || "unknown"
-  );
-};
 
 export default async function handler(
   request: NextApiRequest,
@@ -64,7 +39,7 @@ export default async function handler(
     });
   }
 
-  if (!isAllowedOrigin(request)) {
+  if (!isAllowedRequestOrigin(request, "CONTACT_ALLOWED_ORIGINS")) {
     return response.status(HTTP_STATUS.FORBIDDEN).json({
       error: "Request origin is not allowed.",
       code: "ORIGIN_NOT_ALLOWED",
@@ -90,7 +65,10 @@ export default async function handler(
   }
 
   const secret = process.env.CONTACT_HASH_SECRET || serviceRoleKey;
-  const clientAddressHash = await hashValue(getClientAddress(request), secret);
+  const clientAddressHash = await hashValue(
+    getTrustedClientAddress(request),
+    secret,
+  );
 
   try {
     const burst = await consumeDistributedRateLimit(

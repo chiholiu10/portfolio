@@ -38,6 +38,7 @@ describe("Next.js production security configuration", () => {
       assert.match(csp, /object-src 'none'/);
       assert.match(csp, /frame-ancestors 'none'/);
       assert.match(csp, /worker-src 'self' blob:/);
+      assert.match(csp, /script-src-attr 'none'/);
       assert.doesNotMatch(csp, /'unsafe-eval'/);
     } finally {
       process.env.NODE_ENV = previousEnvironment;

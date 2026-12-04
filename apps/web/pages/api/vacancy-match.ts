@@ -16,6 +16,10 @@ import { consumeDistributedRateLimit } from "@/lib/career-agent/rate-limit";
 import { buildRequirementAnalysis } from "@/lib/vacancy-match-explanation";
 import { HTTP_STATUS } from "@/lib/http/status";
 import { recordVacancyUsage } from "@/lib/analytics/vacancy-usage";
+import {
+  getTrustedClientAddress,
+  isAllowedRequestOrigin,
+} from "@/lib/api/request-security";
 
 export const config = { api: { bodyParser: { sizeLimit: "16kb" } } };
 const localRequests = new Map<string, number>();
@@ -33,16 +37,7 @@ export default async function handler(
       .status(HTTP_STATUS.METHOD_NOT_ALLOWED)
       .json({ error: "Use POST." });
   }
-  try {
-    if (
-      req.headers.origin &&
-      new URL(req.headers.origin).host !== req.headers.host
-    ) {
-      return res
-        .status(HTTP_STATUS.FORBIDDEN)
-        .json({ error: "This request is not allowed." });
-    }
-  } catch {
+  if (!isAllowedRequestOrigin(req, "VACANCY_ALLOWED_ORIGINS")) {
     return res
       .status(HTTP_STATUS.FORBIDDEN)
       .json({ error: "This request is not allowed." });
@@ -66,20 +61,22 @@ export default async function handler(
     const endpoint = matcherEndpoint(serviceUrl, requiresPublicHttps);
     phase = "rate_limit";
     if (process.env.NODE_ENV === "production") {
-      const address =
-        req.headers["x-vercel-forwarded-for"] ||
-        req.socket.remoteAddress ||
-        "unknown";
+      const address = getTrustedClientAddress(req);
       const secret = process.env.CAREER_AGENT_HASH_SECRET;
       if (!secret) throw new Error("Rate limiting is not configured");
       const addressHash = await hashValue(String(address), secret);
-      const limit = await consumeDistributedRateLimit(
-        `vacancy:${addressHash}`,
-        5,
-        60_000,
-      );
-      if (!limit.allowed) {
-        res.setHeader("Retry-After", limit.retryAfterSeconds);
+      const [clientLimit, globalLimit] = await Promise.all([
+        consumeDistributedRateLimit(`vacancy:${addressHash}`, 5, 60_000),
+        consumeDistributedRateLimit("vacancy:global", 120, 60_000),
+      ]);
+      if (!clientLimit.allowed || !globalLimit.allowed) {
+        res.setHeader(
+          "Retry-After",
+          Math.max(
+            clientLimit.retryAfterSeconds,
+            globalLimit.retryAfterSeconds,
+          ),
+        );
         return res.status(HTTP_STATUS.TOO_MANY_REQUESTS).json({
           error: "Please wait and try again in one minute.",
         });

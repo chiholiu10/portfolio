@@ -51,6 +51,7 @@ const nextConfig = {
     const contentSecurityPolicy = [
       "default-src 'self'",
       `script-src 'self' 'unsafe-inline'${developmentScripts}`,
+      "script-src-attr 'none'",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://res.cloudinary.com https://images.ctfassets.net",
       "font-src 'self' data:",

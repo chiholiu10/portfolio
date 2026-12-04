@@ -12,6 +12,10 @@ import { consumeDistributedRateLimit } from "@/lib/career-agent/rate-limit";
 import { loadPortfolioSection } from "@/lib/contentful/portfolio";
 import { HTTP_STATUS } from "@/lib/http/status";
 import { recommendPortfolioProjectIds } from "@/lib/portfolio-projects";
+import {
+  getTrustedClientAddress,
+  isAllowedRequestOrigin,
+} from "@/lib/api/request-security";
 
 const stripUnsafeControlCharacters = (message: string) =>
   Array.from(message)
@@ -57,35 +61,6 @@ type ApiResponse =
     }
   | { error: string; code: string };
 
-const getClientAddress = (request: NextApiRequest) => {
-  const forwarded =
-    request.headers["x-vercel-forwarded-for"] ||
-    request.headers["x-forwarded-for"];
-  const value = Array.isArray(forwarded) ? forwarded[0] : forwarded;
-  return (
-    value?.split(",")[0]?.trim() || request.socket.remoteAddress || "unknown"
-  );
-};
-
-const isAllowedOrigin = (request: NextApiRequest) => {
-  const { origin } = request.headers;
-  if (!origin) return true;
-
-  const allowedOrigins = (process.env.CAREER_AGENT_ALLOWED_ORIGINS || "")
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean);
-
-  try {
-    const originHost = new URL(origin).host;
-    return (
-      originHost === request.headers.host || allowedOrigins.includes(origin)
-    );
-  } catch {
-    return false;
-  }
-};
-
 const extractContactOptions = (answer: string) => {
   const markerPattern = /\[\[contact_actions:([a-z,\s]+)\]\]/i;
   const match = answer.match(markerPattern);
@@ -129,7 +104,7 @@ export default async function handler(
     });
   }
 
-  if (!isAllowedOrigin(request)) {
+  if (!isAllowedRequestOrigin(request, "CAREER_AGENT_ALLOWED_ORIGINS")) {
     return response.status(HTTP_STATUS.FORBIDDEN).json({
       error: "Request origin is not allowed.",
       code: "ORIGIN_NOT_ALLOWED",
@@ -154,7 +129,7 @@ export default async function handler(
     });
   }
 
-  const clientAddress = getClientAddress(request);
+  const clientAddress = getTrustedClientAddress(request);
   const hashingSecret =
     process.env.CAREER_AGENT_HASH_SECRET ||
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
