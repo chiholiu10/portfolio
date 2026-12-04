@@ -10,6 +10,7 @@ import {
 } from "@jest/globals";
 import {
   MAX_VACANCY_IMAGE_SOURCE_BYTES,
+  MAX_VACANCY_IMAGE_PIXELS,
   prepareVacancyDocument,
   UnsupportedVacancyDocumentError,
 } from "./vacancy-document-upload";
@@ -117,6 +118,17 @@ describe("vacancy document preparation", () => {
     });
   });
 
+  it("uses a known filename extension for vendor-specific phone MIME types", async () => {
+    const photo = new File(["camera image"], "VACANCY.JPG", {
+      type: "image/x-jpeg",
+    });
+
+    await expect(prepareVacancyDocument(photo)).resolves.toMatchObject({
+      fileName: "vacancy-photo.jpg",
+      mimeType: "image/jpeg",
+    });
+  });
+
   it("rejects PDFs that exceed the API request limit", async () => {
     const pdf = new File(["%PDF-1.7"], "vacancy.pdf", {
       type: "application/pdf",
@@ -167,7 +179,7 @@ describe("vacancy document preparation", () => {
     });
   });
 
-  it("reports HEIC converter output that is not JPEG", async () => {
+  it("uploads a small HEIC original when conversion is unavailable", async () => {
     convertHeic.mockResolvedValue(
       new Blob(["not jpeg"], { type: "image/png" }),
     );
@@ -175,9 +187,11 @@ describe("vacancy document preparation", () => {
       type: "image/heic",
     });
 
-    await expect(prepareVacancyDocument(heic)).rejects.toThrow(
-      "HEIF image conversion failed",
-    );
+    await expect(prepareVacancyDocument(heic)).resolves.toEqual({
+      file: heic,
+      fileName: "camera.heic",
+      mimeType: "image/heic",
+    });
   });
 
   it("accepts large camera originals but rejects inputs beyond the safe decode limit", async () => {
@@ -203,6 +217,26 @@ describe("vacancy document preparation", () => {
     await expect(prepareVacancyDocument(oversizedPhoto)).rejects.toBeInstanceOf(
       UnsupportedVacancyDocumentError,
     );
+  });
+
+  it("rejects images with unsafe decoded pixel dimensions", async () => {
+    Object.defineProperty(window, "createImageBitmap", {
+      configurable: true,
+      value: jest.fn(async () => ({
+        width: MAX_VACANCY_IMAGE_PIXELS,
+        height: 2,
+        close: bitmapClose,
+      })),
+    });
+
+    await expect(
+      prepareVacancyDocument(
+        new File(["compressed image"], "camera.jpg", {
+          type: "image/jpeg",
+        }),
+      ),
+    ).rejects.toBeInstanceOf(UnsupportedVacancyDocumentError);
+    expect(bitmapClose).toHaveBeenCalledTimes(1);
   });
 
   it("reduces dimensions when JPEG quality alone cannot meet the upload limit", async () => {
@@ -239,21 +273,22 @@ describe("vacancy document preparation", () => {
     expect(prepared.file.size).toBeLessThanOrEqual(MAX_VACANCY_DOCUMENT_BYTES);
   });
 
-  it("fails cleanly when the browser cannot create a 2D canvas context", async () => {
+  it("uploads a small original when the browser has no 2D canvas context", async () => {
     Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
       configurable: true,
       value: () => null,
     });
 
-    await expect(
-      prepareVacancyDocument(
-        new File(["image"], "camera.jpg", { type: "image/jpeg" }),
-      ),
-    ).rejects.toThrow("Image canvas is unavailable");
+    const image = new File(["image"], "camera.jpg", { type: "image/jpeg" });
+    await expect(prepareVacancyDocument(image)).resolves.toEqual({
+      file: image,
+      fileName: "camera.jpg",
+      mimeType: "image/jpeg",
+    });
     expect(bitmapClose).toHaveBeenCalledTimes(1);
   });
 
-  it("fails when the browser cannot encode JPEG data", async () => {
+  it("uploads a small original when the browser cannot encode JPEG data", async () => {
     Object.defineProperty(HTMLCanvasElement.prototype, "toBlob", {
       configurable: true,
       value: function (callback: Parameters<HTMLCanvasElement["toBlob"]>[0]) {
@@ -261,11 +296,12 @@ describe("vacancy document preparation", () => {
       },
     });
 
-    await expect(
-      prepareVacancyDocument(
-        new File(["image"], "camera.jpg", { type: "image/jpeg" }),
-      ),
-    ).rejects.toThrow("JPEG encoding failed");
+    const image = new File(["image"], "camera.jpg", { type: "image/jpeg" });
+    await expect(prepareVacancyDocument(image)).resolves.toEqual({
+      file: image,
+      fileName: "camera.jpg",
+      mimeType: "image/jpeg",
+    });
     expect(bitmapClose).toHaveBeenCalledTimes(1);
   });
 
@@ -306,7 +342,7 @@ describe("vacancy document preparation", () => {
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:vacancy-photo");
   });
 
-  it("releases the fallback image URL when image decoding fails", async () => {
+  it("releases the image URL and uploads a small original when decoding fails", async () => {
     Object.defineProperty(window, "createImageBitmap", {
       configurable: true,
       value: undefined,
@@ -335,11 +371,12 @@ describe("vacancy document preparation", () => {
       value: ImageElementFallback,
     });
 
-    await expect(
-      prepareVacancyDocument(
-        new File(["broken"], "camera.jpg", { type: "image/jpeg" }),
-      ),
-    ).rejects.toThrow("Image decoding failed");
+    const image = new File(["broken"], "camera.jpg", { type: "image/jpeg" });
+    await expect(prepareVacancyDocument(image)).resolves.toEqual({
+      file: image,
+      fileName: "camera.jpg",
+      mimeType: "image/jpeg",
+    });
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:broken-photo");
   });
 
@@ -362,11 +399,14 @@ describe("vacancy document preparation", () => {
       },
     });
 
-    await expect(
-      prepareVacancyDocument(
-        new File(["image"], "camera.jpg", { type: "image/jpeg" }),
-      ),
-    ).rejects.toThrow("Image could not be compressed to the upload limit");
+    const image = new File(["image"], "camera.jpg", { type: "image/jpeg" });
+    Object.defineProperty(image, "size", {
+      configurable: true,
+      value: MAX_VACANCY_DOCUMENT_BYTES + 1,
+    });
+    await expect(prepareVacancyDocument(image)).rejects.toThrow(
+      "Image could not be compressed to the upload limit",
+    );
     expect(canvasSizes).toHaveLength(28);
     expect(bitmapClose).toHaveBeenCalledTimes(1);
   });

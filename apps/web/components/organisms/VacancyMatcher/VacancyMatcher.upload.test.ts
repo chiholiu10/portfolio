@@ -39,6 +39,8 @@ const data: HomeSections["vacancyMatcher"] = {
       uploadSuccess: "Text extracted and matched automatically.",
       uploadError: "The document could not be read.",
       uploadUnsupported: "Use a supported document.",
+      documentPrivacyNote:
+        "Uploaded files are sent to Google Gemini and are not stored.",
       manualReviewLabel: "Manual review",
       manualReviewSummary: "developer tools require manual review.",
       manualReviewCopy:

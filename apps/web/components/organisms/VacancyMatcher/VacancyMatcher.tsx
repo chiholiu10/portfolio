@@ -28,6 +28,7 @@ import {
   prepareVacancyDocument,
   UnsupportedVacancyDocumentError,
 } from "@/lib/vacancy-document-upload";
+import { fetchWithTimeout } from "@/lib/fetch-with-timeout";
 
 import type { HomeSections } from "@/lib/content-model";
 
@@ -121,12 +122,15 @@ export function VacancyMatcher({ data, onJourneyChange }: VacancyMatcherProps) {
     clearEvidenceJourneyResult();
     onJourneyChange?.(null);
     try {
-      const response = await fetch("/api/vacancy-match", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ vacancy: vacancyText }),
-        signal: AbortSignal.timeout(35_000),
-      });
+      const response = await fetchWithTimeout(
+        "/api/vacancy-match",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ vacancy: vacancyText }),
+        },
+        35_000,
+      );
       const payload = await response.json();
       if (!response.ok) {
         setError(
@@ -168,16 +172,19 @@ export function VacancyMatcher({ data, onJourneyChange }: VacancyMatcherProps) {
     try {
       const prepared = await prepareVacancyDocument(file);
       const data = await readFileAsBase64(prepared.file);
-      const response = await fetch("/api/vacancy-extract", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fileName: prepared.fileName,
-          mimeType: prepared.mimeType,
-          data,
-        }),
-        signal: AbortSignal.timeout(35_000),
-      });
+      const response = await fetchWithTimeout(
+        "/api/vacancy-extract",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fileName: prepared.fileName,
+            mimeType: prepared.mimeType,
+            data,
+          }),
+        },
+        35_000,
+      );
       const payload: unknown = await response.json();
       if (!response.ok) throw new Error("Document extraction failed");
       const extracted = vacancyDocumentResponseSchema.parse(payload);
@@ -273,10 +280,10 @@ export function VacancyMatcher({ data, onJourneyChange }: VacancyMatcherProps) {
           className="matcher-document-input"
           ref={documentInputRef}
           type="file"
-          accept="application/pdf,image/*"
+          accept="application/pdf,image/*,.heic,.heif"
           disabled={pending || documentPending}
           aria-label={copy.uploadButton}
-          aria-describedby="matcher-upload-hint"
+          aria-describedby="matcher-upload-hint matcher-document-privacy"
           onChange={(event) => {
             const input = event.currentTarget;
             const file = event.target.files?.[0];
@@ -355,6 +362,10 @@ export function VacancyMatcher({ data, onJourneyChange }: VacancyMatcherProps) {
             </div>
           )}
         </div>
+
+        <p className="matcher-note" id="matcher-document-privacy">
+          {copy.documentPrivacyNote}
+        </p>
 
         {documentMessage && (
           <p className="matcher-document-status" role="status">

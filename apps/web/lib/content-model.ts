@@ -218,6 +218,12 @@ export const homeSectionSchemas = {
       uploadSuccess: z.string().min(1),
       uploadError: z.string().min(1),
       uploadUnsupported: z.string().min(1),
+      documentPrivacyNote: z
+        .string()
+        .min(1)
+        .default(
+          "Uploaded files are sent securely to Google Gemini for text extraction and are not stored by this website. Do not upload sensitive personal information.",
+        ),
       manualReviewLabel: z.string().min(1),
       manualReviewSummary: z.string().min(1),
       manualReviewCopy: z.string().min(1),

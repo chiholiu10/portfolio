@@ -1,8 +1,13 @@
-import { MAX_VACANCY_DOCUMENT_BYTES } from "./vacancy-document";
+import {
+  isAcceptedVacancyDocument,
+  MAX_VACANCY_DOCUMENT_BYTES,
+  VACANCY_DOCUMENT_MIME_TYPES,
+} from "./vacancy-document";
 
 export const MAX_VACANCY_IMAGE_SOURCE_BYTES = 25_000_000;
 
 const MAX_IMAGE_DIMENSION = 2_048;
+export const MAX_VACANCY_IMAGE_PIXELS = 80_000_000;
 const OUTPUT_QUALITIES = [0.86, 0.76, 0.66, 0.56] as const;
 
 const imageMimeTypes = new Set([
@@ -36,10 +41,17 @@ export class UnsupportedVacancyDocumentError extends Error {
   }
 }
 
+class VacancyDocumentProcessingError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "VacancyDocumentProcessingError";
+  }
+}
+
 export type PreparedVacancyDocument = {
   file: File;
   fileName: string;
-  mimeType: "application/pdf" | "image/jpeg";
+  mimeType: (typeof VACANCY_DOCUMENT_MIME_TYPES)[number];
 };
 
 const getInputMimeType = (file: File) => {
@@ -49,10 +61,19 @@ const getInputMimeType = (file: File) => {
     return declaredType;
   }
 
-  if (declaredType && declaredType !== "application/octet-stream") return null;
-
   const extension = file.name.toLowerCase().split(".").pop() ?? "";
-  return extensionMimeTypes[extension] ?? null;
+  const extensionType = extensionMimeTypes[extension];
+  if (
+    extensionType &&
+    (!declaredType ||
+      declaredType === "application/octet-stream" ||
+      declaredType.startsWith("application/x-") ||
+      declaredType.startsWith("image/x-"))
+  ) {
+    return extensionType;
+  }
+
+  return null;
 };
 
 const isHeifMimeType = (mimeType: string) =>
@@ -78,11 +99,14 @@ const decodeImage = async (blob: Blob) => {
   try {
     await new Promise<void>((resolve, reject) => {
       image.onload = () => resolve();
-      image.onerror = () => reject(new Error("Image decoding failed"));
+      image.onerror = () =>
+        reject(new VacancyDocumentProcessingError("Image decoding failed"));
       image.src = objectUrl;
     });
     if (!image.naturalWidth || !image.naturalHeight) {
-      throw new Error("Image dimensions are unavailable");
+      throw new VacancyDocumentProcessingError(
+        "Image dimensions are unavailable",
+      );
     }
     return {
       source: image,
@@ -108,7 +132,7 @@ const encodeJpeg = (
   new Promise<Blob>((resolve, reject) => {
     const context = canvas.getContext("2d", { alpha: false });
     if (!context) {
-      reject(new Error("Image canvas is unavailable"));
+      reject(new VacancyDocumentProcessingError("Image canvas is unavailable"));
       return;
     }
     canvas.width = width;
@@ -117,7 +141,7 @@ const encodeJpeg = (
     canvas.toBlob(
       (blob) => {
         if (!blob || blob.type !== "image/jpeg") {
-          reject(new Error("JPEG encoding failed"));
+          reject(new VacancyDocumentProcessingError("JPEG encoding failed"));
           return;
         }
         resolve(blob);
@@ -129,6 +153,10 @@ const encodeJpeg = (
 
 const compressImage = async (source: Blob) => {
   const image = await decodeImage(source);
+  if (image.width * image.height > MAX_VACANCY_IMAGE_PIXELS) {
+    image.release();
+    throw new UnsupportedVacancyDocumentError();
+  }
   const scale = Math.min(
     1,
     MAX_IMAGE_DIMENSION / Math.max(image.width, image.height),
@@ -162,21 +190,28 @@ const compressImage = async (source: Blob) => {
     canvas.height = 0;
   }
 
-  throw new Error("Image could not be compressed to the upload limit");
+  throw new VacancyDocumentProcessingError(
+    "Image could not be compressed to the upload limit",
+  );
 };
 
 const convertHeifToJpeg = async (file: File) => {
-  const { default: heic2any } = await import("heic2any");
-  const converted = await heic2any({
-    blob: file,
-    toType: "image/jpeg",
-    quality: 0.92,
-  });
-  const jpeg = Array.isArray(converted) ? converted[0] : converted;
-  if (!jpeg || jpeg.type !== "image/jpeg" || jpeg.size === 0) {
-    throw new Error("HEIF image conversion failed");
+  try {
+    const { default: heic2any } = await import("heic2any");
+    const converted = await heic2any({
+      blob: file,
+      toType: "image/jpeg",
+      quality: 0.92,
+    });
+    const jpeg = Array.isArray(converted) ? converted[0] : converted;
+    if (!jpeg || jpeg.type !== "image/jpeg" || jpeg.size === 0) {
+      throw new VacancyDocumentProcessingError("HEIF image conversion failed");
+    }
+    return jpeg;
+  } catch (error) {
+    if (error instanceof VacancyDocumentProcessingError) throw error;
+    throw new VacancyDocumentProcessingError("HEIF image conversion failed");
   }
-  return jpeg;
 };
 
 export const prepareVacancyDocument = async (
@@ -196,9 +231,20 @@ export const prepareVacancyDocument = async (
     throw new UnsupportedVacancyDocumentError();
   }
 
-  const source = isHeifMimeType(mimeType)
-    ? await convertHeifToJpeg(file)
-    : file;
-  const jpeg = await compressImage(source);
-  return { file: jpeg, fileName: jpeg.name, mimeType: "image/jpeg" };
+  try {
+    const source = isHeifMimeType(mimeType)
+      ? await convertHeifToJpeg(file)
+      : file;
+    const jpeg = await compressImage(source);
+    return { file: jpeg, fileName: jpeg.name, mimeType: "image/jpeg" };
+  } catch (error) {
+    if (
+      error instanceof VacancyDocumentProcessingError &&
+      file.size <= MAX_VACANCY_DOCUMENT_BYTES &&
+      isAcceptedVacancyDocument(mimeType)
+    ) {
+      return { file, fileName: file.name, mimeType };
+    }
+    throw error;
+  }
 };
