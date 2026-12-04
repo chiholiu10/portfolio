@@ -143,4 +143,33 @@ describe("VacancyMatcher document upload", () => {
       });
     },
   );
+
+  it("processes an HEIC camera photo and clears the file input", async () => {
+    const extractedText =
+      "Senior frontend vacancy requiring React, TypeScript, accessibility and close product collaboration.";
+    const fetchMock = jest
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(response({ text: extractedText }))
+      .mockResolvedValueOnce(response({}, 503));
+    Object.defineProperty(window, "fetch", {
+      configurable: true,
+      value: fetchMock,
+    });
+
+    render(createElement(VacancyMatcher, { data }));
+    const input = screen.getByLabelText(
+      "Upload screenshot or PDF",
+    ) as HTMLInputElement;
+    const file = new File(["camera image"], "vacancy.heic", {
+      type: "image/heic",
+    });
+
+    fireEvent.change(input, { target: { files: [file] } });
+
+    expect(input.value).toBe("");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(
+      JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)).mimeType,
+    ).toBe("image/heic");
+  });
 });

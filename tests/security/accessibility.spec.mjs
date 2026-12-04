@@ -56,4 +56,25 @@ test.describe("critical component accessibility", () => {
     await expect(page.locator("#matcher-vacancy")).toBeVisible();
     await expectAccessible(page, "#vacancy-match");
   });
+
+  test("vacancy matcher process block fits a mobile viewport", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.reload({ waitUntil: "networkidle" });
+
+    const process = page.locator("#vacancy-match .matcher-process");
+    const bounds = await process.evaluate((element) => {
+      const parent = element.parentElement;
+      if (!parent) return null;
+
+      return {
+        blockRight: element.getBoundingClientRect().right,
+        parentRight: parent.getBoundingClientRect().right,
+      };
+    });
+
+    expect(bounds).not.toBeNull();
+    expect(bounds.blockRight).toBeLessThanOrEqual(bounds.parentRight + 1);
+  });
 });

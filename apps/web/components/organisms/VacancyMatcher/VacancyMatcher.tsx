@@ -195,7 +195,6 @@ export function VacancyMatcher({ data, onJourneyChange }: VacancyMatcherProps) {
       setDocumentMessage(copy.uploadError);
     } finally {
       setDocumentPending(false);
-      if (documentInputRef.current) documentInputRef.current.value = "";
     }
   };
 
@@ -277,12 +276,14 @@ export function VacancyMatcher({ data, onJourneyChange }: VacancyMatcherProps) {
           className="matcher-document-input"
           ref={documentInputRef}
           type="file"
-          accept="application/pdf,image/jpeg,image/png,image/webp"
+          accept="application/pdf,image/*"
           disabled={pending || documentPending}
           aria-label={copy.uploadButton}
           aria-describedby="matcher-upload-hint"
           onChange={(event) => {
+            const input = event.currentTarget;
             const file = event.target.files?.[0];
+            input.value = "";
             if (file) void extractDocument(file);
           }}
         />

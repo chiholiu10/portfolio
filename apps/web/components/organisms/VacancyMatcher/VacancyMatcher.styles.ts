@@ -35,6 +35,7 @@ export const MatcherSurface = styled.section.attrs({ className: "ui-section" })`
     max-inline-size: 62ch;
   }
   .matcher-process {
+    box-sizing: border-box;
     width: min(760px, 100%);
     margin: 0 0 28px;
     padding: 18px;
