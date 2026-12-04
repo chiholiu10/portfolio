@@ -23,6 +23,7 @@ const config = [
   { ignores: ["**/.next/**", "**/.venv/**", "**/next-env.d.ts"] },
   {
     settings: {
+      next: { rootDir: "apps/web" },
       "import/resolver": {
         typescript: { project: "./apps/web/tsconfig.json" },
       },
