@@ -65,9 +65,9 @@ it("preserves submission success when confirmation is rejected", async () => {
   (global.fetch as jest.MockedFunction<typeof fetch>)
     .mockResolvedValueOnce({ ok: true } as Response)
     .mockResolvedValueOnce({ ok: false, status: 403 } as Response);
-  await expect(
-    sendContactEmails(submission, "request-123"),
-  ).resolves.toBeUndefined();
+  await expect(sendContactEmails(submission, "request-123")).resolves.toBe(
+    true,
+  );
   expect(console.error).toHaveBeenCalledWith("Contact email delivery failed", {
     requestId: "request-123",
     kind: "confirmation",
@@ -78,7 +78,18 @@ it("preserves submission success when confirmation is rejected", async () => {
 it("does not send with incomplete configuration", async () => {
   delete process.env.RESEND_API_KEY;
   await expect(sendContactEmails(submission, "request-123")).rejects.toThrow(
-    "Contact email is not configured",
+    "Contact email configuration is incomplete",
+  );
+  expect(global.fetch).not.toHaveBeenCalled();
+});
+
+it("keeps email optional when no email settings are configured", async () => {
+  delete process.env.RESEND_API_KEY;
+  delete process.env.CONTACT_NOTIFICATION_EMAIL;
+  delete process.env.CONTACT_FROM_EMAIL;
+
+  await expect(sendContactEmails(submission, "request-123")).resolves.toBe(
+    false,
   );
   expect(global.fetch).not.toHaveBeenCalled();
 });

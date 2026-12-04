@@ -16,9 +16,10 @@ export const sendContactEmails = async (
   const owner = process.env.CONTACT_NOTIFICATION_EMAIL;
   const from = process.env.CONTACT_FROM_EMAIL;
 
+  if (!apiKey && !owner && !from) return false;
   if (!apiKey || !owner || !from) {
     console.error("Contact email is not configured", { requestId });
-    throw new Error("Contact email is not configured");
+    throw new Error("Contact email configuration is incomplete");
   }
 
   const emails = [
@@ -73,4 +74,5 @@ export const sendContactEmails = async (
   if (notificationResult.status === "rejected") {
     throw new Error("Contact notification could not be delivered");
   }
+  return true;
 };
