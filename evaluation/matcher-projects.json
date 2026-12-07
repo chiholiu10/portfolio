@@ -13,17 +13,25 @@
         "source": "contribution"
       },
       {
-        "id": "amsterdam-state",
-        "skill": "State management",
+        "id": "amsterdam-vuex",
+        "skill": "Vuex",
         "statement": "Implemented Vuex to keep shared application state predictable.",
         "context": "Druktebeeld",
         "ownership": "individual",
         "source": "contribution"
       },
       {
-        "id": "amsterdam-testing",
-        "skill": "Testing",
-        "statement": "Added Jest unit tests and Cypress end-to-end tests.",
+        "id": "amsterdam-jest",
+        "skill": "Jest",
+        "statement": "Added Jest unit tests.",
+        "context": "Druktebeeld",
+        "ownership": "individual",
+        "source": "contribution"
+      },
+      {
+        "id": "amsterdam-cypress",
+        "skill": "Cypress",
+        "statement": "Added Cypress end-to-end tests.",
         "context": "Druktebeeld",
         "ownership": "individual",
         "source": "contribution"
@@ -131,8 +139,8 @@
         "source": "technology"
       },
       {
-        "id": "momants-testing",
-        "skill": "Testing",
+        "id": "momants-playwright",
+        "skill": "Playwright",
         "statement": "Used Playwright to test important user flows.",
         "context": "AI agent",
         "ownership": "individual",

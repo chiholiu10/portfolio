@@ -3,8 +3,18 @@
     {
       "name": "React",
       "category": "technology",
-      "vacancyPatterns": ["\\breact(?:\\.js)?\\b"],
-      "evidencePatterns": ["\\breact(?:\\.js)?\\b"]
+      "vacancyPatterns": [
+        "\\breact(?:\\.js)?\\b(?!\\s+(?:native|testing library)\\b)"
+      ],
+      "evidencePatterns": [
+        "\\breact(?:\\.js)?\\b(?!\\s+(?:native|testing library)\\b)"
+      ]
+    },
+    {
+      "name": "React Native",
+      "category": "technology",
+      "vacancyPatterns": ["\\breact[ -]native\\b"],
+      "evidencePatterns": ["\\breact[ -]native\\b"]
     },
     {
       "name": "Next.js",
@@ -27,8 +37,14 @@
     {
       "name": "Angular",
       "category": "technology",
-      "vacancyPatterns": ["\\bangular(?:js)?\\b"],
-      "evidencePatterns": ["\\bangular(?:js)?\\b"]
+      "vacancyPatterns": ["\\bangular\\b(?!js\\b)"],
+      "evidencePatterns": ["\\bangular\\b(?!js\\b)"]
+    },
+    {
+      "name": "AngularJS",
+      "category": "technology",
+      "vacancyPatterns": ["\\bangularjs\\b"],
+      "evidencePatterns": ["\\bangularjs\\b"]
     },
     {
       "name": "Java",
@@ -39,18 +55,38 @@
     {
       "name": "Vue",
       "category": "technology",
-      "vacancyPatterns": ["\\bvue(?:\\.js|js|x)?\\b"],
-      "evidencePatterns": ["\\bvue(?:\\.js|js|x)?\\b"]
+      "vacancyPatterns": ["\\bvue(?:\\.js|js)?\\b"],
+      "evidencePatterns": ["\\bvue(?:\\.js|js)?\\b"]
     },
     {
       "name": "CSS",
       "category": "technology",
-      "vacancyPatterns": [
-        "\\b(?:css|sass|styled.components|tailwind(?:css)?)\\b"
-      ],
-      "evidencePatterns": [
-        "\\b(?:css|sass|styled[ -]?components|tailwind(?:\\s?css)?)\\b"
-      ]
+      "vacancyPatterns": ["\\bcss(?:3)?\\b"],
+      "evidencePatterns": ["\\bcss(?:3)?\\b"]
+    },
+    {
+      "name": "Sass",
+      "category": "technology",
+      "vacancyPatterns": ["\\b(?:sass|scss)\\b"],
+      "evidencePatterns": ["\\b(?:sass|scss)\\b"],
+      "transferableFrom": ["CSS"],
+      "family": "CSS"
+    },
+    {
+      "name": "Tailwind CSS",
+      "category": "technology",
+      "vacancyPatterns": ["\\btailwind(?:\\s*css)?\\b"],
+      "evidencePatterns": ["\\btailwind(?:\\s*css)?\\b"],
+      "transferableFrom": ["CSS"],
+      "family": "CSS"
+    },
+    {
+      "name": "styled-components",
+      "category": "technology",
+      "vacancyPatterns": ["\\bstyled[ -]?components\\b"],
+      "evidencePatterns": ["\\bstyled[ -]?components\\b"],
+      "transferableFrom": ["CSS"],
+      "family": "CSS"
     },
     {
       "name": "UX",
@@ -65,12 +101,40 @@
     {
       "name": "Testing",
       "category": "quality",
-      "vacancyPatterns": [
-        "\\b(?:jest|cypress|playwright|tests?|testing|testen)\\b"
-      ],
-      "evidencePatterns": [
-        "\\b(?:jest|cypress|playwright|tests?|testing|testen)\\b"
-      ]
+      "vacancyPatterns": ["\\b(?:tests?|testing|testen)\\b"],
+      "evidencePatterns": ["\\b(?:tests?|testing|testen)\\b"]
+    },
+    {
+      "name": "Jest",
+      "category": "quality",
+      "vacancyPatterns": ["\\bjest\\b"],
+      "evidencePatterns": ["\\bjest\\b"],
+      "transferableFrom": ["Testing"],
+      "family": "Testing"
+    },
+    {
+      "name": "Playwright",
+      "category": "quality",
+      "vacancyPatterns": ["\\bplaywright\\b"],
+      "evidencePatterns": ["\\bplaywright\\b"],
+      "transferableFrom": ["Testing"],
+      "family": "Testing"
+    },
+    {
+      "name": "Cypress",
+      "category": "quality",
+      "vacancyPatterns": ["\\bcypress\\b"],
+      "evidencePatterns": ["\\bcypress\\b"],
+      "transferableFrom": ["Testing"],
+      "family": "Testing"
+    },
+    {
+      "name": "React Testing Library",
+      "category": "quality",
+      "vacancyPatterns": ["\\b(?:react testing library|testing library)\\b"],
+      "evidencePatterns": ["\\b(?:react testing library|testing library)\\b"],
+      "transferableFrom": ["Testing"],
+      "family": "Testing"
     },
     {
       "name": "Storybook",
@@ -151,34 +215,50 @@
     {
       "name": "Docker",
       "category": "platform",
-      "vacancyPatterns": ["\\bdocker(?: compose)?\\b"],
-      "evidencePatterns": ["\\bdocker(?: compose)?\\b"]
+      "vacancyPatterns": ["\\bdocker\\b(?!\\s+compose\\b)"],
+      "evidencePatterns": ["\\bdocker\\b(?!\\s+compose\\b)"]
+    },
+    {
+      "name": "Docker Compose",
+      "category": "platform",
+      "vacancyPatterns": ["\\bdocker[ -]compose\\b"],
+      "evidencePatterns": ["\\bdocker[ -]compose\\b"],
+      "transferableFrom": ["Docker"],
+      "family": "Docker"
     },
     {
       "name": "CI/CD",
       "category": "quality",
       "vacancyPatterns": [
         "\\bci\\s*/?\\s*cd\\b",
-        "\\bgithub actions\\b",
         "\\bcontinuous (?:integration|delivery|deployment)\\b"
       ],
       "evidencePatterns": [
         "\\bci\\s*/?\\s*cd\\b",
-        "\\bgithub actions\\b",
         "\\bcontinuous (?:integration|delivery|deployment)\\b"
       ]
     },
     {
+      "name": "GitHub Actions",
+      "category": "quality",
+      "vacancyPatterns": ["\\bgithub actions\\b"],
+      "evidencePatterns": ["\\bgithub actions\\b"],
+      "transferableFrom": ["CI/CD"],
+      "family": "CI/CD"
+    },
+    {
       "name": "AWS",
       "category": "platform",
-      "vacancyPatterns": ["\\b(?:aws|amazon web services)\\b"],
-      "evidencePatterns": ["\\b(?:aws|amazon web services)\\b"]
+      "vacancyPatterns": ["\\b(?:aws(?!\\s+cdk\\b)|amazon web services)\\b"],
+      "evidencePatterns": ["\\b(?:aws(?!\\s+cdk\\b)|amazon web services)\\b"]
     },
     {
       "name": "AWS CDK",
       "category": "platform",
       "vacancyPatterns": ["\\b(?:aws\\s+cdk|cloud development kit)\\b"],
-      "evidencePatterns": ["\\b(?:aws\\s+cdk|cloud development kit)\\b"]
+      "evidencePatterns": ["\\b(?:aws\\s+cdk|cloud development kit)\\b"],
+      "transferableFrom": ["AWS"],
+      "family": "AWS"
     },
     {
       "name": "Infrastructure as Code",
@@ -224,8 +304,16 @@
     {
       "name": "Headless CMS",
       "category": "platform",
-      "vacancyPatterns": ["\\b(?:headless cms|contentful|composable cms)\\b"],
-      "evidencePatterns": ["\\b(?:headless cms|contentful|composable cms)\\b"]
+      "vacancyPatterns": ["\\b(?:headless cms|composable cms)\\b"],
+      "evidencePatterns": ["\\b(?:headless cms|composable cms)\\b"]
+    },
+    {
+      "name": "Contentful",
+      "category": "platform",
+      "vacancyPatterns": ["\\bcontentful\\b"],
+      "evidencePatterns": ["\\bcontentful\\b"],
+      "transferableFrom": ["Headless CMS"],
+      "family": "Headless CMS"
     },
     {
       "name": "Security",
@@ -301,13 +389,67 @@
       "name": "AI",
       "category": "technology",
       "vacancyPatterns": [
-        "\\b(?:ai|artificial intelligence|kunstmatige intelligentie)\\b",
-        "\\b(?:gemini|openai|groq|claude|llms?|rag|pgvector|langchain)\\b",
-        "\\b(?:embeddings?|semantic search|vector search)\\b"
+        "\\b(?:ai|artificial intelligence|kunstmatige intelligentie)\\b"
       ],
       "evidencePatterns": [
-        "\\b(?:ai|artificial intelligence|kunstmatige intelligentie|gemini|openai|groq|claude|llms?|rag|pgvector|langchain|embeddings?|semantic search|vector search)\\b"
+        "\\b(?:ai|artificial intelligence|kunstmatige intelligentie)\\b"
       ]
+    },
+    {
+      "name": "Gemini",
+      "category": "technology",
+      "vacancyPatterns": ["\\bgemini\\b"],
+      "evidencePatterns": ["\\bgemini\\b"],
+      "transferableFrom": ["AI"],
+      "family": "AI"
+    },
+    {
+      "name": "OpenAI",
+      "category": "technology",
+      "vacancyPatterns": ["\\bopenai\\b"],
+      "evidencePatterns": ["\\bopenai\\b"],
+      "transferableFrom": ["AI"],
+      "family": "AI"
+    },
+    {
+      "name": "Groq",
+      "category": "technology",
+      "vacancyPatterns": ["\\bgroq\\b"],
+      "evidencePatterns": ["\\bgroq\\b"],
+      "transferableFrom": ["AI"],
+      "family": "AI"
+    },
+    {
+      "name": "Claude",
+      "category": "technology",
+      "vacancyPatterns": ["\\bclaude\\b"],
+      "evidencePatterns": ["\\bclaude\\b"],
+      "transferableFrom": ["AI"],
+      "family": "AI"
+    },
+    {
+      "name": "RAG",
+      "category": "technology",
+      "vacancyPatterns": ["\\b(?:rag|retrieval[ -]augmented generation)\\b"],
+      "evidencePatterns": ["\\b(?:rag|retrieval[ -]augmented generation)\\b"],
+      "transferableFrom": ["AI"],
+      "family": "AI"
+    },
+    {
+      "name": "pgvector",
+      "category": "technology",
+      "vacancyPatterns": ["\\bpgvector\\b"],
+      "evidencePatterns": ["\\bpgvector\\b"],
+      "transferableFrom": ["AI"],
+      "family": "AI"
+    },
+    {
+      "name": "LangChain",
+      "category": "technology",
+      "vacancyPatterns": ["\\blangchain\\b"],
+      "evidencePatterns": ["\\blangchain\\b"],
+      "transferableFrom": ["AI"],
+      "family": "AI"
     },
     {
       "name": "WordPress",
@@ -324,22 +466,60 @@
     {
       "name": "State management",
       "category": "technology",
-      "vacancyPatterns": [
-        "\\b(?:redux|vuex|zustand|context api|state management)\\b"
-      ],
-      "evidencePatterns": [
-        "\\b(?:redux|vuex|zustand|context api|state management|shared state)\\b"
-      ]
+      "vacancyPatterns": ["\\bstate management\\b"],
+      "evidencePatterns": ["\\b(?:state management|shared state)\\b"]
+    },
+    {
+      "name": "Redux",
+      "category": "technology",
+      "vacancyPatterns": ["\\bredux\\b"],
+      "evidencePatterns": ["\\bredux\\b"],
+      "transferableFrom": ["State management"],
+      "family": "State management"
+    },
+    {
+      "name": "Vuex",
+      "category": "technology",
+      "vacancyPatterns": ["\\bvuex\\b"],
+      "evidencePatterns": ["\\bvuex\\b"],
+      "transferableFrom": ["State management"],
+      "family": "State management"
+    },
+    {
+      "name": "Zustand",
+      "category": "technology",
+      "vacancyPatterns": ["\\bzustand\\b"],
+      "evidencePatterns": ["\\bzustand\\b"],
+      "transferableFrom": ["State management"],
+      "family": "State management"
+    },
+    {
+      "name": "Context API",
+      "category": "technology",
+      "vacancyPatterns": ["\\bcontext api\\b"],
+      "evidencePatterns": ["\\bcontext api\\b"],
+      "transferableFrom": ["State management"],
+      "family": "State management"
     },
     {
       "name": "APIs",
       "category": "technology",
       "vacancyPatterns": [
-        "(?<!context )\\b(?:apis?|fastapi|api integrations?)\\b"
+        "(?<!context )\\bapis?\\b(?![ -]first)",
+        "\\bapi integrations?\\b"
       ],
       "evidencePatterns": [
-        "(?<!context )\\b(?:apis?|fastapi|api integrations?|server-side gateway)\\b"
+        "(?<!context )\\bapis?\\b(?![ -]first)",
+        "\\b(?:api integrations?|server-side gateway)\\b"
       ]
+    },
+    {
+      "name": "FastAPI",
+      "category": "technology",
+      "vacancyPatterns": ["\\bfastapi\\b"],
+      "evidencePatterns": ["\\bfastapi\\b"],
+      "transferableFrom": ["APIs"],
+      "family": "APIs"
     },
     {
       "name": "Integrations",

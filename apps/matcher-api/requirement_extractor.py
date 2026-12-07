@@ -9,7 +9,7 @@ import urllib.error
 import urllib.request
 
 from request_context import request_id
-from taxonomy import SKILLS, detect_skills
+from taxonomy import SKILLS, detect_skills, prefer_specific_skills
 
 LOGGER = logging.getLogger("matcher")
 RETRYABLE_STATUS_CODES = frozenset((429, 502, 503, 504))
@@ -52,7 +52,9 @@ def _gemini_request(vacancy: str, key: str, model: str) -> urllib.request.Reques
         "programming languages, frameworks, libraries, cloud services, databases, "
         "developer platforms, observability and infrastructure tools. Exclude soft "
         "skills, industries, responsibilities, seniority, languages and work arrangements. "
-        "Preserve the exact vacancy wording in text. Use a label only when it is one "
+        "Preserve the exact vacancy wording in text. Always choose the most specific "
+        "named tool; never substitute a broader family such as Testing, APIs, CSS, AI "
+        "or State management when an exact tool label is available. Use a label only when it is one "
         "of these labels: "
         + json.dumps(list(SKILLS))
         + ". When no label fits, set label to null and unmappedTool to the exact "
@@ -149,7 +151,7 @@ def _parse_requirements(payload: dict) -> tuple[list[str], list[dict]]:
     unique_unclassified = list(
         {item["name"].lower(): item for item in unclassified}.values()
     )
-    return list(dict.fromkeys(labels)), unique_unclassified
+    return prefer_specific_skills(list(dict.fromkeys(labels))), unique_unclassified
 
 
 def _fallback_unclassified(vacancy: str) -> list[dict]:

@@ -44,7 +44,7 @@ SCENARIOS = {
     "full-stack": [
         ("Next.js, Node.js, PostgreSQL and REST APIs", ["Next.js", "Node.js", "PostgreSQL", "APIs"]),
         ("React, Node.js, GraphQL and Docker", ["React", "Node.js", "GraphQL", "Docker"]),
-        ("TypeScript, Node.js, CI/CD and Jest testing", ["TypeScript", "Node.js", "CI/CD", "Testing"]),
+        ("TypeScript, Node.js, CI/CD and Jest testing", ["TypeScript", "Node.js", "CI/CD", "Jest"]),
     ],
     "backend-python": [
         ("Python, PostgreSQL, Docker and REST APIs", ["Python", "PostgreSQL", "Docker", "APIs"]),
@@ -53,7 +53,7 @@ SCENARIOS = {
     ],
     "devops-platform": [
         ("Docker, CI/CD, AWS and infrastructure as code", ["Docker", "CI/CD", "AWS", "Infrastructure as Code"]),
-        ("AWS CDK, Docker and OWASP security", ["AWS", "AWS CDK", "Docker", "Security", "OWASP Top 10"]),
+        ("AWS CDK, Docker and OWASP security", ["AWS CDK", "Docker", "Security", "OWASP Top 10"]),
         ("CI/CD and quality engineering", ["CI/CD", "Quality engineering"]),
     ],
     "ai-llm": [
@@ -67,7 +67,7 @@ SCENARIOS = {
     ],
     "integration": [
         ("Node.js API integrations", ["Node.js", "APIs", "Integrations"]),
-        ("Kafka, Kong and API-first architecture", ["Kafka", "Kong", "APIs", "API-first architecture"]),
+        ("Kafka, Kong and API-first architecture", ["Kafka", "Kong", "API-first architecture"]),
         ("Sanity, a headless CMS and REST APIs", ["Sanity", "Headless CMS", "APIs"]),
     ],
 }

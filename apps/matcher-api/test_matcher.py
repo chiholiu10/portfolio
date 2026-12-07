@@ -7,6 +7,7 @@ from taxonomy import (
     EVIDENCE_SKILLS,
     SKILL_CATEGORIES,
     SKILL_DEFINITIONS,
+    SKILL_FAMILIES,
     SKILLS,
     TRANSFERABLE_EVIDENCE,
 )
@@ -49,6 +50,52 @@ class TaxonomyTests(unittest.TestCase):
         }
         self.assertTrue(set(TRANSFERABLE_EVIDENCE).issubset(SKILLS))
         self.assertTrue(referenced.issubset(SKILLS))
+
+    def test_specific_skills_reference_known_families(self):
+        self.assertTrue(set(SKILL_FAMILIES).issubset(SKILLS))
+        self.assertTrue(set(SKILL_FAMILIES.values()).issubset(SKILLS))
+
+    def test_specific_tools_do_not_collapse_into_broad_families(self):
+        cases = {
+            "React Native": ["React Native"],
+            "React.js": ["React"],
+            "Vuex": ["Vuex"],
+            "Playwright testing": ["Playwright"],
+            "Jest tests": ["Jest"],
+            "Cypress testing": ["Cypress"],
+            "React Testing Library": ["React Testing Library"],
+            "Redux state management": ["Redux"],
+            "FastAPI APIs": ["FastAPI"],
+            "Contentful headless CMS": ["Contentful"],
+            "AWS CDK": ["AWS CDK"],
+            "Docker Compose": ["Docker Compose"],
+            "GitHub Actions CI/CD": ["GitHub Actions"],
+        }
+
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(detect_skills(text), expected)
+
+    def test_generic_capabilities_remain_available_without_a_named_tool(self):
+        cases = {
+            "automated testing": ["Testing"],
+            "state management": ["State management"],
+            "headless CMS": ["Headless CMS"],
+            "REST API integrations": ["APIs", "Integrations"],
+        }
+
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(detect_skills(text), expected)
+
+    def test_related_exact_tools_are_kept_separate(self):
+        self.assertEqual(
+            detect_skills("React and React Native"), ["React", "React Native"]
+        )
+        self.assertEqual(
+            detect_skills("Jest, Playwright and Cypress"),
+            ["Jest", "Playwright", "Cypress"],
+        )
 
 
 class MatcherTests(unittest.TestCase):
@@ -176,7 +223,18 @@ class MatcherTests(unittest.TestCase):
 
     def test_skill_matching_uses_word_boundaries(self):
         self.assertNotIn("AI", detect_skills("maintainability"))
-        self.assertIn("Testing", detect_skills("Playwright"))
+        self.assertEqual(detect_skills("Playwright"), ["Playwright"])
+
+    @patch.dict(os.environ, {"GEMINI_API_KEY": ""})
+    def test_does_not_use_one_testing_tool_as_exact_evidence_for_another(self):
+        result = match_vacancy(
+            "Playwright experience is required.",
+            [project("jest-case", "Jest case", ["Jest"])],
+        )
+
+        self.assertEqual(result["requirements"], ["Playwright"])
+        self.assertEqual(result["matches"], [])
+        self.assertEqual(result["missing"], ["Playwright"])
 
     def test_avoids_components_and_client_facing_false_positives(self):
         skills = detect_skills(
@@ -272,8 +330,9 @@ class MatcherTests(unittest.TestCase):
         )
         self.assertNotIn("AI", detect_evidence_skills("Node.js CRUD API"))
         self.assertNotIn("AI", detect_evidence_skills("Technologies: Gemini"))
-        self.assertIn(
-            "AI", detect_evidence_skills("Used Gemini with validated structured output")
+        self.assertEqual(
+            detect_evidence_skills("Used Gemini with validated structured output"),
+            ["Gemini"],
         )
 
     @patch(

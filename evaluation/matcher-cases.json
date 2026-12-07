@@ -6,7 +6,7 @@
     "expectedRequirements": [
       "React",
       "TypeScript",
-      "Testing",
+      "Playwright",
       "Accessibility",
       "Seniority: senior"
     ],
@@ -20,9 +20,10 @@
     "expectedRequirements": [
       "Vue",
       "UX",
-      "Testing",
+      "Jest",
+      "Cypress",
       "Collaboration",
-      "State management"
+      "Vuex"
     ],
     "expectedProjectIds": ["gemeente-amsterdam"],
     "forbiddenProjectIds": ["momants-ai", "stockload"]
