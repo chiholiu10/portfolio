@@ -8,7 +8,7 @@ import {
   type FormEvent,
 } from "react";
 import Link from "next/link";
-import { m, useReducedMotion } from "motion/react";
+import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import {
   matchResponseSchema,
   type VacancyMatch,
@@ -35,6 +35,15 @@ import type { HomeSections } from "@/lib/content-model";
 type VacancyMatcherProps = {
   data: HomeSections["vacancyMatcher"];
   onJourneyChange?: (journey: EvidenceJourney | null) => void;
+};
+
+type UploadPhase = "preparing" | "reading" | "matching" | "ready";
+
+const uploadPhaseIndex: Record<UploadPhase, number> = {
+  preparing: 0,
+  reading: 1,
+  matching: 2,
+  ready: 3,
 };
 
 const readFileAsBase64 = (file: File) =>
@@ -76,7 +85,10 @@ export function VacancyMatcher({ data, onJourneyChange }: VacancyMatcherProps) {
   const [documentMessage, setDocumentMessage] = useState("");
   const [documentPending, setDocumentPending] = useState(false);
   const [documentDragging, setDocumentDragging] = useState(false);
+  const [uploadPhase, setUploadPhase] = useState<UploadPhase | null>(null);
+  const [uploadPhaseComplete, setUploadPhaseComplete] = useState(false);
   const requestInFlight = useRef(false);
+  const readyStatusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shouldFocusResults = useRef(false);
   const resultsRef = useRef<HTMLDivElement>(null);
   const vacancyInputRef = useRef<HTMLTextAreaElement>(null);
@@ -110,10 +122,29 @@ export function VacancyMatcher({ data, onJourneyChange }: VacancyMatcherProps) {
     return () => cancelAnimationFrame(frame);
   }, [onJourneyChange]);
 
+  useEffect(
+    () => () => {
+      if (readyStatusTimer.current) clearTimeout(readyStatusTimer.current);
+    },
+    [],
+  );
+
   if (!data.section) return null;
   const { eyebrow, title, subtitle, arrays: copy } = data.section;
 
-  async function runMatch(vacancyText: string) {
+  const transitionUploadPhase = async (nextPhase: UploadPhase) => {
+    setUploadPhaseComplete(true);
+    if (!reduceMotion) {
+      await new Promise((resolve) => setTimeout(resolve, 260));
+    }
+    setUploadPhase(nextPhase);
+    setUploadPhaseComplete(nextPhase === "ready");
+  };
+
+  async function runMatch(
+    vacancyText: string,
+    beforeResults?: () => Promise<void>,
+  ) {
     if (requestInFlight.current) return false;
     requestInFlight.current = true;
     setPending(true);
@@ -141,6 +172,7 @@ export function VacancyMatcher({ data, onJourneyChange }: VacancyMatcherProps) {
         return false;
       }
       const parsedResult = matchResponseSchema.parse(payload);
+      await beforeResults?.();
       shouldFocusResults.current = true;
       setResult(parsedResult);
       saveEvidenceJourneyResult(parsedResult);
@@ -166,12 +198,16 @@ export function VacancyMatcher({ data, onJourneyChange }: VacancyMatcherProps) {
   }
 
   const extractDocument = async (file: File) => {
+    if (readyStatusTimer.current) clearTimeout(readyStatusTimer.current);
     setDocumentMessage("");
     setError("");
     setDocumentPending(true);
+    setUploadPhase("preparing");
+    setUploadPhaseComplete(false);
     try {
       const prepared = await prepareVacancyDocument(file);
       const data = await readFileAsBase64(prepared.file);
+      await transitionUploadPhase("reading");
       const response = await fetchWithTimeout(
         "/api/vacancy-extract",
         {
@@ -189,9 +225,27 @@ export function VacancyMatcher({ data, onJourneyChange }: VacancyMatcherProps) {
       if (!response.ok) throw new Error("Document extraction failed");
       const extracted = vacancyDocumentResponseSchema.parse(payload);
       setVacancy(extracted.text);
-      const matched = await runMatch(extracted.text);
-      if (matched) setDocumentMessage(copy.uploadSuccess);
+      await transitionUploadPhase("matching");
+      const matched = await runMatch(extracted.text, () =>
+        transitionUploadPhase("ready"),
+      );
+      if (matched) {
+        setDocumentMessage(copy.uploadSuccess);
+        readyStatusTimer.current = setTimeout(
+          () => {
+            setUploadPhase(null);
+            setUploadPhaseComplete(false);
+            readyStatusTimer.current = null;
+          },
+          reduceMotion ? 800 : 1_400,
+        );
+      } else {
+        setUploadPhase(null);
+        setUploadPhaseComplete(false);
+      }
     } catch (failure) {
+      setUploadPhase(null);
+      setUploadPhaseComplete(false);
       setDocumentMessage(
         failure instanceof UnsupportedVacancyDocumentError
           ? copy.uploadUnsupported
@@ -362,6 +416,87 @@ export function VacancyMatcher({ data, onJourneyChange }: VacancyMatcherProps) {
             </div>
           )}
         </div>
+
+        {uploadPhase && (
+          <div
+            className={`matcher-upload-progress${uploadPhase === "ready" ? " matcher-upload-progress-ready" : ""}`}
+            data-phase-complete={uploadPhaseComplete}
+            role="status"
+            aria-live="polite"
+          >
+            <span className="matcher-upload-phase-icon" aria-hidden="true">
+              <AnimatePresence initial={false} mode="wait">
+                {uploadPhaseComplete ? (
+                  <m.svg
+                    key="complete"
+                    className="matcher-upload-check"
+                    viewBox="0 0 20 20"
+                    initial={reduceMotion ? false : { opacity: 0, scale: 0.4 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.4 }}
+                  >
+                    <m.path
+                      d="m4.5 10 3.4 3.4 7.6-7.6"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      initial={reduceMotion ? false : { pathLength: 0 }}
+                      animate={{ pathLength: 1 }}
+                      transition={{ duration: reduceMotion ? 0 : 0.28 }}
+                    />
+                  </m.svg>
+                ) : (
+                  <m.span
+                    key="active"
+                    className="matcher-upload-dot"
+                    initial={reduceMotion ? false : { opacity: 0, scale: 0.5 }}
+                    animate={
+                      reduceMotion
+                        ? { opacity: 1, scale: 1 }
+                        : { opacity: [0.7, 1, 0.7], scale: [0.84, 1, 0.84] }
+                    }
+                    transition={{ duration: 1.4, repeat: Infinity }}
+                  />
+                )}
+              </AnimatePresence>
+            </span>
+            <span className="matcher-upload-phase-window">
+              <AnimatePresence initial={false} mode="wait">
+                <m.span
+                  className="matcher-upload-phase-label"
+                  key={uploadPhase}
+                  initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.24 }}
+                >
+                  {
+                    {
+                      preparing: copy.uploadPreparing,
+                      reading: copy.uploadReading,
+                      matching: copy.uploadMatching,
+                      ready: copy.uploadReady,
+                    }[uploadPhase]
+                  }
+                </m.span>
+              </AnimatePresence>
+            </span>
+            <span className="matcher-upload-track" aria-hidden="true">
+              {Object.keys(uploadPhaseIndex).map((phase) => (
+                <span
+                  className="matcher-upload-track-segment"
+                  data-complete={
+                    uploadPhaseIndex[phase as UploadPhase] <=
+                    uploadPhaseIndex[uploadPhase]
+                  }
+                  key={phase}
+                />
+              ))}
+            </span>
+          </div>
+        )}
 
         <p className="matcher-note" id="matcher-document-privacy">
           {copy.documentPrivacyNote}

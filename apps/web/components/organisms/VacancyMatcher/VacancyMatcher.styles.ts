@@ -231,6 +231,77 @@ export const MatcherSurface = styled.section.attrs({ className: "ui-section" })`
     line-height: 1.6;
     margin: 14px 0 0;
   }
+  .matcher-upload-progress {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    width: min(440px, 100%);
+    min-height: 58px;
+    margin-top: 14px;
+    padding: 10px 12px 8px;
+    border: 1px solid rgba(var(--accent-rgb), 0.24);
+    border-radius: 12px;
+    background: rgba(8, 17, 31, 0.72);
+  }
+  .matcher-upload-phase-icon {
+    display: grid;
+    width: 20px;
+    height: 20px;
+    place-items: center;
+    color: #63e6c6;
+  }
+  .matcher-upload-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #3994ff;
+    box-shadow: 0 0 0 5px rgba(57, 148, 255, 0.12);
+  }
+  .matcher-upload-check {
+    width: 20px;
+    height: 20px;
+  }
+  .matcher-upload-phase-window {
+    position: relative;
+    display: block;
+    height: 20px;
+    overflow: hidden;
+  }
+  .matcher-upload-phase-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    color: var(--text-heading);
+    font-size: 13px;
+    font-weight: 650;
+    line-height: 20px;
+  }
+  .matcher-upload-track {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .matcher-upload-track-segment {
+    height: 2px;
+    border-radius: 999px;
+    background: rgba(120, 167, 255, 0.18);
+    transition:
+      background 220ms ease,
+      box-shadow 220ms ease;
+  }
+  .matcher-upload-track-segment[data-complete="true"] {
+    background: #3994ff;
+    box-shadow: 0 0 8px rgba(57, 148, 255, 0.28);
+  }
+  .matcher-upload-progress-ready
+    .matcher-upload-track-segment[data-complete="true"] {
+    background: #63e6c6;
+    box-shadow: 0 0 8px rgba(99, 230, 198, 0.24);
+  }
   .matcher-actions {
     display: flex;
     flex-wrap: wrap;

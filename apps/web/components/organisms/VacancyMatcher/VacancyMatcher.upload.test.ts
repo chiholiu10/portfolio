@@ -11,7 +11,13 @@ import {
   it,
   jest,
 } from "@jest/globals";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { createElement } from "react";
 
 jest.mock("@/components/atoms/Motion/useScrollReveal", () => ({
@@ -36,6 +42,10 @@ const data: HomeSections["vacancyMatcher"] = {
       uploadButton: "Upload screenshot or PDF",
       uploadHint: "PDF, JPG, PNG or WebP · maximum 3 MB",
       uploadPending: "Reading document…",
+      uploadPreparing: "Preparing photo",
+      uploadReading: "Reading vacancy text",
+      uploadMatching: "Matching relevant projects",
+      uploadReady: "Results ready",
       uploadSuccess: "Text extracted and matched automatically.",
       uploadError: "The document could not be read.",
       uploadUnsupported: "Use a supported document.",
@@ -78,6 +88,14 @@ const response = (body: unknown, status = 200) =>
     status,
     json: async () => body,
   }) as Response;
+
+const deferredResponse = () => {
+  let resolve!: (value: Response) => void;
+  const promise = new Promise<Response>((resolvePromise) => {
+    resolve = resolvePromise;
+  });
+  return { promise, resolve };
+};
 
 const originalCreateImageBitmap = window.createImageBitmap;
 const originalGetContext = HTMLCanvasElement.prototype.getContext;
@@ -154,6 +172,57 @@ beforeEach(() => {
 });
 
 describe("VacancyMatcher document upload", () => {
+  it("reports real upload phases and finishes with a ready state", async () => {
+    const extraction = deferredResponse();
+    const matching = deferredResponse();
+    const fetchMock = jest
+      .fn<typeof fetch>()
+      .mockReturnValueOnce(extraction.promise)
+      .mockReturnValueOnce(matching.promise);
+    Object.defineProperty(window, "fetch", {
+      configurable: true,
+      value: fetchMock,
+    });
+
+    render(createElement(VacancyMatcher, { data }));
+    fireEvent.change(screen.getByLabelText("Upload screenshot or PDF"), {
+      target: {
+        files: [
+          new File(["camera image"], "vacancy.jpg", { type: "image/jpeg" }),
+        ],
+      },
+    });
+
+    expect(await screen.findByText("Preparing photo")).toBeTruthy();
+    expect(await screen.findByText("Reading vacancy text")).toBeTruthy();
+
+    await act(async () => {
+      extraction.resolve(
+        response({
+          text: "Senior frontend vacancy requiring React, TypeScript, accessibility and product collaboration.",
+        }),
+      );
+    });
+    expect(await screen.findByText("Matching relevant projects")).toBeTruthy();
+
+    await act(async () => {
+      matching.resolve(
+        response({
+          mode: "keywords",
+          requirements: [],
+          requirementDetails: [],
+          missing: [],
+          matches: [],
+          requirementAnalysis: [],
+        }),
+      );
+    });
+    const readyLabel = await screen.findByText("Results ready");
+    const status = readyLabel.closest<HTMLElement>(".matcher-upload-progress");
+    expect(status?.dataset.phaseComplete).toBe("true");
+    expect(status?.querySelector(".matcher-upload-check")).not.toBeNull();
+  });
+
   it.each(["file picker", "drag and drop"] as const)(
     "extracts through %s and starts matching without a submit click",
     async (interaction) => {
