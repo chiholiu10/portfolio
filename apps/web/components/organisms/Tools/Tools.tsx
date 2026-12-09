@@ -2,6 +2,7 @@ import { groupTools } from "@/lib/tools";
 import type { HomeSections } from "@/lib/content-model";
 import { SectionHeading } from "@/components/molecules/SectionHeading/SectionHeading";
 import Image from "next/image";
+import { contentImageQuality } from "@/lib/image-delivery";
 import { ComponentSection } from "@/styles/General.styles";
 import { StaggerItem } from "@/components/atoms/Motion";
 import {
@@ -69,6 +70,7 @@ export const Tools = ({ data }: ToolsProps) => {
                           alt={item.title || `Tool ${index + 1}`}
                           width={40}
                           height={40}
+                          quality={contentImageQuality}
                           loading="lazy"
                         />
                       </ToolInnerBlock>

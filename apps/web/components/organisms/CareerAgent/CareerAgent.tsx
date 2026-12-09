@@ -10,6 +10,7 @@ import {
 import { responsiveImageSizes, mediaQuery } from "@/styles/Breakpoint";
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { contentImageQuality } from "@/lib/image-delivery";
 import {
   AgentBadge,
   AgentButton,
@@ -556,6 +557,7 @@ export const CareerAgent = ({ portfolioProjects = [] }: CareerAgentProps) => {
                       width={320}
                       height={180}
                       sizes={responsiveImageSizes({ lg: "300px" }, "78vw")}
+                      quality={contentImageQuality}
                     />
                     <strong className="ui-strong">
                       {message.project.title}
@@ -593,6 +595,7 @@ export const CareerAgent = ({ portfolioProjects = [] }: CareerAgentProps) => {
                           width={220}
                           height={124}
                           sizes={responsiveImageSizes({ lg: "145px" }, "42vw")}
+                          quality={contentImageQuality}
                         />
                         <strong className="ui-strong">{project.title}</strong>
                         <small className="ui-small">Show in portfolio</small>

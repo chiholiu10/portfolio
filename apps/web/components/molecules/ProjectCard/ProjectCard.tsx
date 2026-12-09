@@ -2,6 +2,7 @@ import { responsiveImageSizes } from "@/styles/Breakpoint";
 import Link from "next/link";
 import type { PortfolioProject } from "@/lib/portfolio-projects";
 import type { ProjectEvidenceSummary } from "@/lib/evidence-journey";
+import { contentImageQuality } from "@/lib/image-delivery";
 import {
   EvidenceBadge,
   EvidenceRequirements,
@@ -68,7 +69,7 @@ export const ProjectCard = ({
               { xxxl: "358px", xxl: "30vw", sm: "46vw" },
               "calc(100vw - 40px)",
             )}
-            quality={65}
+            quality={contentImageQuality}
             loading="lazy"
           />
           {evidence && (

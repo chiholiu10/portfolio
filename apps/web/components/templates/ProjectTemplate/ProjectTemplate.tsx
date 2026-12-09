@@ -1,4 +1,5 @@
 import { responsiveImageSizes } from "@/styles/Breakpoint";
+import { contentImageQuality } from "@/lib/image-delivery";
 import {
   BrandOrbit,
   NavbarComponent,
@@ -151,7 +152,7 @@ export function ProjectTemplate({ project }: ProjectTemplateProps) {
                 { xl: "920px" },
                 "calc(100vw - 40px)",
               )}
-              quality={90}
+              quality={contentImageQuality}
               priority
             />
           </ProjectVisual>
@@ -327,8 +328,11 @@ export function ProjectTemplate({ project }: ProjectTemplateProps) {
                 alt={item.alt}
                 width={item.width}
                 height={item.height}
-                sizes="(max-inline-size: 812px) calc(100vw - 40px), 920px"
-                quality={90}
+                sizes={responsiveImageSizes(
+                  { xl: "920px" },
+                  "calc(100vw - 40px)",
+                )}
+                quality={contentImageQuality}
               />
               <figcaption className="ui-figcaption">{item.caption}</figcaption>
             </ProjectEvidence>

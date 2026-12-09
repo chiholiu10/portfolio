@@ -10,6 +10,7 @@ import { m } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { responsiveImageSizes } from "@/styles/Breakpoint";
+import { contentImageQuality } from "@/lib/image-delivery";
 import type {
   PortfolioProject,
   ProjectCaseStudy,
@@ -589,7 +590,7 @@ export const Portfolio = ({
                     alt={`${previewProject.title} project interface`}
                     fill
                     sizes={responsiveImageSizes({}, "374px")}
-                    quality={75}
+                    quality={contentImageQuality}
                   />
                 </div>
                 <article className="ui-article preview-copy">

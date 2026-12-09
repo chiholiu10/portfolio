@@ -1,6 +1,7 @@
 import { responsiveImageSizes } from "@/styles/Breakpoint";
 import { SectionHeading } from "@/components/molecules/SectionHeading/SectionHeading";
 import type { HomeSections } from "@/lib/content-model";
+import { contentImageQuality } from "@/lib/image-delivery";
 import { ComponentSection } from "@/styles/General.styles";
 import { FadeUp, WordReveal } from "@/components/atoms/Motion";
 import {
@@ -48,7 +49,7 @@ export const Inspiration = ({ data }: InspirationProps) => {
                 width={810}
                 height={540}
                 sizes={responsiveImageSizes({ lg: "500px" }, "100vw")}
-                quality={70}
+                quality={contentImageQuality}
                 loading="lazy"
               />
             </InspirationFigure>
