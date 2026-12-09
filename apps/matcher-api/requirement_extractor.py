@@ -2,17 +2,19 @@
 
 import json
 import logging
-import os
+import random
 import re
 import time
 import urllib.error
 import urllib.request
 
 from request_context import request_id
+from settings import get_settings
 from taxonomy import SKILLS, detect_skills, prefer_specific_skills
 
 LOGGER = logging.getLogger("matcher")
 RETRYABLE_STATUS_CODES = frozenset((429, 502, 503, 504))
+MAX_RETRY_DELAY_SECONDS = 8.0
 UNMAPPED_TOOL_CONTEXT = re.compile(
     r"\b(?:experience|knowledge|familiarity|ervaring|kennis)\s+"
     r"(?:with|of|in|met|van)\s+([^.;\n]+)",
@@ -78,19 +80,31 @@ def _gemini_request(vacancy: str, key: str, model: str) -> urllib.request.Reques
     )
 
 
+def _retry_delay(attempt: int, error: urllib.error.HTTPError | None = None) -> float:
+    retry_after = error.headers.get("Retry-After") if error and error.headers else None
+    if retry_after:
+        try:
+            return min(MAX_RETRY_DELAY_SECONDS, max(0.0, float(retry_after)))
+        except ValueError:
+            pass
+    return min(MAX_RETRY_DELAY_SECONDS, 0.2 * (2**attempt) + random.uniform(0, 0.1))
+
+
 def _send_with_retry(request: urllib.request.Request) -> dict:
     for attempt in range(2):
         try:
             with urllib.request.urlopen(request, timeout=8) as response:
                 return json.load(response)
         except urllib.error.HTTPError as error:
+            # HTTPError is also a file-like response and can retain its socket.
+            error.close()
             if attempt or error.code not in RETRYABLE_STATUS_CODES:
                 raise
-            time.sleep(0.2)
+            time.sleep(_retry_delay(attempt, error))
         except OSError:
             if attempt:
                 raise
-            time.sleep(0.2)
+            time.sleep(_retry_delay(attempt))
     raise OSError("Requirement provider did not return a response")
 
 
@@ -172,9 +186,10 @@ def _fallback_unclassified(vacancy: str) -> list[dict]:
 def extract_requirements(vacancy: str) -> tuple[list[str], list[dict], str]:
     """Extract explicit requirements; provider failure falls back safely."""
     direct = detect_skills(vacancy)
-    key = os.environ.get("GEMINI_API_KEY")
-    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
-    if not key or not re.fullmatch(r"[a-zA-Z0-9._-]+", model):
+    settings = get_settings()
+    key = settings.gemini_api_key.get_secret_value() if settings.gemini_api_key else ""
+    model = settings.gemini_model
+    if not key:
         return direct, _fallback_unclassified(vacancy), "keywords"
     try:
         provider_labels, unclassified = _parse_requirements(

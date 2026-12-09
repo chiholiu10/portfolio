@@ -1,7 +1,15 @@
 import json
 import unittest
+import urllib.error
+import urllib.request
+from unittest.mock import Mock, patch
 
-from requirement_extractor import _fallback_unclassified, _parse_requirements
+from requirement_extractor import (
+    _fallback_unclassified,
+    _parse_requirements,
+    _retry_delay,
+    _send_with_retry,
+)
 
 
 def provider_payload(requirements):
@@ -71,6 +79,56 @@ class RequirementExtractorTests(unittest.TestCase):
         result = _fallback_unclassified("Ervaring met Next.js, Node.js en CI/CD.")
 
         self.assertEqual(result, [])
+
+    def test_closes_http_error_response(self):
+        response = Mock()
+        error = urllib.error.HTTPError(
+            "https://example.test",
+            400,
+            "Bad request",
+            hdrs=None,
+            fp=response,
+        )
+        request = urllib.request.Request("https://example.test")
+
+        with (
+            patch(
+                "requirement_extractor.urllib.request.urlopen",
+                side_effect=error,
+            ),
+            self.assertRaises(urllib.error.HTTPError),
+        ):
+            _send_with_retry(request)
+
+        response.close.assert_called_once_with()
+
+    def test_retry_delay_respects_provider_header_and_caps_it(self):
+        error = urllib.error.HTTPError(
+            "https://example.test",
+            429,
+            "Rate limited",
+            hdrs={"Retry-After": "30"},
+            fp=Mock(),
+        )
+
+        self.assertEqual(_retry_delay(0, error), 8.0)
+
+    @patch("requirement_extractor.time.sleep")
+    @patch("requirement_extractor.random.uniform", return_value=0.05)
+    def test_transient_network_failure_retries_with_backoff(self, _random, sleep):
+        request = urllib.request.Request("https://example.test")
+        response = Mock()
+        response.__enter__ = Mock(return_value=response)
+        response.__exit__ = Mock(return_value=None)
+        response.read.return_value = b"{}"
+
+        with patch(
+            "requirement_extractor.urllib.request.urlopen",
+            side_effect=[OSError("temporary"), response],
+        ):
+            self.assertEqual(_send_with_retry(request), {})
+
+        sleep.assert_called_once_with(0.25)
 
 
 if __name__ == "__main__":

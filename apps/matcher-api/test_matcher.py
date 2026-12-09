@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from matcher import detect_evidence_skills, detect_skills, match_vacancy
+from settings import get_settings
 from taxonomy import (
     EVIDENCE_SKILLS,
     SKILL_CATEGORIES,
@@ -99,6 +100,12 @@ class TaxonomyTests(unittest.TestCase):
 
 
 class MatcherTests(unittest.TestCase):
+    def setUp(self):
+        get_settings.cache_clear()
+
+    def tearDown(self):
+        get_settings.cache_clear()
+
     @patch.dict(os.environ, {"GEMINI_API_KEY": ""})
     def test_ranks_verified_projects_and_reports_missing_experience(self):
         result = match_vacancy(
@@ -220,6 +227,20 @@ class MatcherTests(unittest.TestCase):
         self.assertIn("Experience: 8 years", names)
         self.assertIn("Language: Dutch", names)
         self.assertIn("Work arrangement: hybrid / remote", names)
+
+    @patch(
+        "matcher.extract_requirements",
+        side_effect=lambda text: (detect_skills(text), [], "keywords"),
+    )
+    def test_does_not_treat_experience_upper_bound_as_minimum(self, _extract):
+        result = match_vacancy(
+            "3+ years of engineering experience, and less than 8 years.",
+            [],
+        )
+
+        names = [item["name"] for item in result["requirementDetails"]]
+        self.assertIn("Experience: 3+ years", names)
+        self.assertNotIn("Experience: 8 years", names)
 
     def test_skill_matching_uses_word_boundaries(self):
         self.assertNotIn("AI", detect_skills("maintainability"))

@@ -29,6 +29,10 @@ CONSTRAINT_PATTERNS = (
     ),
 )
 PRIORITY_WEIGHT = {"context": 0, "nice-to-have": 1, "must-have": 2}
+EXPERIENCE_UPPER_BOUND = re.compile(
+    r"(?:less than|under|up to|at most|no more than|maximum|max(?:imaal)?|minder dan|ten hoogste)\s*$",
+    re.I,
+)
 
 
 def normalize_vacancy(text: str) -> str:
@@ -123,6 +127,10 @@ def _constraint_details(vacancy: str, existing: list[dict]) -> list[dict]:
     existing_names = {item["name"].lower() for item in existing}
     for label, category, pattern in CONSTRAINT_PATTERNS:
         for match in pattern.finditer(vacancy):
+            if label == "Experience" and EXPERIENCE_UPPER_BOUND.search(
+                vacancy[max(0, match.start() - 24) : match.start()]
+            ):
+                continue
             detail = next(group for group in match.groups() if group)
             if label == "Language":
                 detail = {"nederlands": "Dutch", "engels": "English"}.get(

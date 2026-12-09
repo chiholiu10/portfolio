@@ -18,9 +18,19 @@ started = time.monotonic()
 failures = 0
 
 
+def terminate(child: subprocess.Popen) -> None:
+    """Stop a child gracefully and guarantee cleanup if it ignores SIGTERM."""
+
+    child.terminate()
+    try:
+        child.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        child.kill()
+        child.wait(timeout=5)
+
+
 def stop(*_args):
-    process.terminate()
-    process.wait(timeout=5)
+    terminate(process)
     sys.exit(0)
 
 
@@ -33,8 +43,7 @@ try:
         current = snapshot()
         if current != state or process.poll() is not None:
             if process.poll() is None:
-                process.terminate()
-                process.wait(timeout=5)
+                terminate(process)
             else:
                 failures = failures + 1 if time.monotonic() - started < 5 else 0
                 # Avoid a rapid restart loop for missing dependencies or a persistent startup error.
@@ -44,5 +53,4 @@ try:
             state = current
 finally:
     if process.poll() is None:
-        process.terminate()
-        process.wait(timeout=5)
+        terminate(process)
