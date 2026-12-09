@@ -1,6 +1,8 @@
 FROM python:3.13-slim
 WORKDIR /app
 COPY apps/matcher-api/requirements.txt ./
+# Security libraries intentionally follow the patched versions in the active Debian base repository.
+# hadolint ignore=DL3008
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends \
         libssl3t64 \
