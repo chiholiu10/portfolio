@@ -2,6 +2,10 @@ FROM python:3.13-slim
 WORKDIR /app
 COPY apps/matcher-api/requirements.txt ./
 RUN apt-get update \
+    && apt-get install --yes --no-install-recommends \
+        libssl3t64 \
+        libzstd1 \
+        openssl \
     && rm -rf /var/lib/apt/lists/* \
     && python -m pip install --no-cache-dir --only-binary=:all: --require-hashes -r requirements.txt \
     && python -m pip uninstall --yes msgpack setuptools urllib3 pip

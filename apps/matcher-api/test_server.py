@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 import server
 from capacity import AnalysisCapacity
+from settings import get_settings
 
 PAYLOAD = {
     "vacancy": "Looking for a React and TypeScript frontend developer.",
@@ -48,6 +49,7 @@ CONTRACT_FIXTURE = (
 
 class ServerTests(unittest.TestCase):
     def setUp(self):
+        get_settings.cache_clear()
         self.env = patch.dict(
             os.environ, {"MATCHER_API_TOKEN": "test-token", "GEMINI_API_KEY": ""}
         )
@@ -61,11 +63,18 @@ class ServerTests(unittest.TestCase):
     def tearDown(self):
         self.client.close()
         self.env.stop()
+        get_settings.cache_clear()
 
     def test_health_and_readiness(self):
         self.assertEqual(self.client.get("/health").status_code, 200)
         self.assertEqual(self.client.get("/ready").status_code, 200)
         with patch.dict(os.environ, {"MATCHER_API_TOKEN": ""}):
+            get_settings.cache_clear()
+            self.assertEqual(self.client.get("/ready").status_code, 503)
+
+    def test_whitespace_only_token_is_not_ready(self):
+        with patch.dict(os.environ, {"MATCHER_API_TOKEN": "   "}):
+            get_settings.cache_clear()
             self.assertEqual(self.client.get("/ready").status_code, 503)
 
     def test_authentication_and_validation(self):

@@ -3,7 +3,6 @@
 import hmac
 import json
 import logging
-import os
 import re
 import time
 import uuid
@@ -16,6 +15,7 @@ from starlette.concurrency import run_in_threadpool
 from capacity import AnalysisCapacity, CapacityBusy
 from matcher import match_vacancy
 from request_context import request_id as current_request_id
+from settings import get_settings
 
 logger = logging.getLogger("matcher")
 capacity = AnalysisCapacity()
@@ -62,35 +62,37 @@ async def request_logging(request: Request, call_next):
     context_token = current_request_id.set(request_id)
     started = time.monotonic()
     try:
-        result = await call_next(request)
-    except Exception as error:
-        logger.error(
-            json.dumps(
-                {
-                    "event": "matcher_failure",
-                    "requestId": request_id,
-                    "category": type(error).__name__,
-                }
+        try:
+            result = await call_next(request)
+        except Exception as error:
+            logger.error(
+                json.dumps(
+                    {
+                        "event": "matcher_failure",
+                        "requestId": request_id,
+                        "category": type(error).__name__,
+                    }
+                )
             )
-        )
-        result = response(
-            status.HTTP_503_SERVICE_UNAVAILABLE,
-            {"code": "MATCHER_UNAVAILABLE"},
-        )
-    current_request_id.reset(context_token)
-    result.headers["X-Request-ID"] = request_id
-    if request.url.path == "/match":
-        logger.info(
-            json.dumps(
-                {
-                    "event": "matcher_request",
-                    "requestId": request_id,
-                    "status": result.status_code,
-                    "durationMs": round((time.monotonic() - started) * 1000),
-                }
+            result = response(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                {"code": "MATCHER_UNAVAILABLE"},
             )
-        )
-    return result
+        result.headers["X-Request-ID"] = request_id
+        if request.url.path == "/match":
+            logger.info(
+                json.dumps(
+                    {
+                        "event": "matcher_request",
+                        "requestId": request_id,
+                        "status": result.status_code,
+                        "durationMs": round((time.monotonic() - started) * 1000),
+                    }
+                )
+            )
+        return result
+    finally:
+        current_request_id.reset(context_token)
 
 
 @app.get("/health")
@@ -100,7 +102,8 @@ async def health():
 
 @app.get("/ready")
 async def ready():
-    configured = bool(os.environ.get("MATCHER_API_TOKEN"))
+    token = get_settings().matcher_api_token
+    configured = bool(token and token.get_secret_value())
     status_code = (
         status.HTTP_200_OK if configured else status.HTTP_503_SERVICE_UNAVAILABLE
     )
@@ -109,7 +112,8 @@ async def ready():
 
 @app.post("/match")
 async def match(request: Request):
-    secret = os.environ.get("MATCHER_API_TOKEN", "")
+    token = get_settings().matcher_api_token
+    secret = token.get_secret_value() if token else ""
     if not secret or not hmac.compare_digest(
         request.headers.get("Authorization", "").encode(), ("Bearer " + secret).encode()
     ):
@@ -148,10 +152,11 @@ if __name__ == "__main__":
     import uvicorn
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    settings = get_settings()
     uvicorn.run(
         app,
-        host=os.environ.get("HOST", "127.0.0.1"),
-        port=int(os.environ.get("PORT", "8000")),
+        host=settings.host,
+        port=settings.port,
         access_log=False,
         limit_concurrency=64,
         timeout_keep_alive=5,
