@@ -99,6 +99,11 @@ jobs:
       - name: 6 · Publish tested artifact to production
         run: vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
 
+      - name: 7 · Verify published production matcher
+        env:
+          DEPLOYMENT_URL: https://www.chiholiu.com
+        run: yarn security:deployment
+
       - name: Publish release overview
         env:
           STAGED_URL: ${{ steps.deploy.outputs.url }}

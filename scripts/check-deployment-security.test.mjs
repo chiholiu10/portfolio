@@ -20,15 +20,32 @@ const secureHeaders = {
 const response = (status, headers = {}) =>
   new Response(null, { status, headers });
 
+const vacancyResponse = (status) =>
+  new Response(
+    JSON.stringify({
+      mode: "keywords",
+      requirements: ["React", "TypeScript"],
+      requirementDetails: [],
+      missing: [],
+      matches: [],
+      requirementAnalysis: [],
+    }),
+    {
+      status,
+      headers: { "content-type": "application/json" },
+    },
+  );
+
 const createFetch =
   ({
     homepageHeaders = secureHeaders,
     secretStatus = 404,
     apiStatus = 403,
     apiHeaders = {},
+    vacancyStatus = 200,
     redirectStatus = 308,
   } = {}) =>
-  async (input) => {
+  async (input, options = {}) => {
     const url = new URL(input);
     if (url.protocol === "http:") {
       return response(redirectStatus, { location: target });
@@ -36,6 +53,14 @@ const createFetch =
     if (url.pathname === "/") return response(200, homepageHeaders);
     if (url.pathname === "/.env" || url.pathname === "/.git/config") {
       return response(secretStatus);
+    }
+    if (url.pathname === "/api/vacancy-match") {
+      if (options?.headers?.origin === target) {
+        return vacancyStatus === 200
+          ? vacancyResponse(vacancyStatus)
+          : response(vacancyStatus);
+      }
+      return response(apiStatus, apiHeaders);
     }
     if (url.pathname.startsWith("/api/")) {
       return response(apiStatus, apiHeaders);
@@ -56,7 +81,7 @@ describe("deployment security checks", () => {
     assert.equal(result.failures.length, 0);
     assert.deepEqual(
       result.results.map(({ status }) => status),
-      ["pass", "pass", "pass", "pass"],
+      ["pass", "pass", "pass", "pass", "pass"],
     );
   });
 
@@ -97,6 +122,21 @@ describe("deployment security checks", () => {
       apiHeaders: { "access-control-allow-origin": "*" },
     });
     assert.equal(result.results[3].status, "fail");
+  });
+
+  it("fails when the staged matcher returns a same-origin 403", async () => {
+    const result = await run({ vacancyStatus: 403 });
+    assert.equal(result.results[4].status, "fail");
+  });
+
+  it("fails when the staged matcher returns a broken response", async () => {
+    const fetchImplementation = createFetch({ vacancyStatus: 503 });
+    const result = await runDeploymentSecurityChecks({
+      rawTarget: target,
+      fetchImplementation,
+      logger: silentLogger,
+    });
+    assert.equal(result.results[4].status, "fail");
   });
 });
 

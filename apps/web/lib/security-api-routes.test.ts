@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from "@jest/globals";
+import { afterEach, describe, expect, it, jest } from "@jest/globals";
 import type { NextApiRequest, NextApiResponse } from "next";
 import careerAgentHandler, {
   config as careerAgentConfig,
@@ -84,5 +84,40 @@ describe("API request size limits", () => {
     expect(careerAgentConfig.api.bodyParser.sizeLimit).toBe("4kb");
     expect(vacancyMatchConfig.api.bodyParser.sizeLimit).toBe("16kb");
     expect(vacancyExtractConfig.api.bodyParser.sizeLimit).toBe("4mb");
+  });
+});
+
+describe("vacancy matcher production origin", () => {
+  const originalEnvironment = { ...process.env };
+
+  afterEach(() => {
+    process.env = { ...originalEnvironment };
+  });
+
+  it("does not return 403 for a same-origin production browser request", async () => {
+    process.env = {
+      ...process.env,
+      NODE_ENV: "production",
+    };
+    delete process.env.VACANCY_ALLOWED_ORIGINS;
+    delete process.env.MATCHER_API_URL;
+    delete process.env.MATCHER_API_TOKEN;
+
+    const res = response();
+    await vacancyMatchHandler(
+      request({
+        origin: "https://www.chiholiu.com",
+        body: {
+          vacancy:
+            "Looking for a frontend developer experienced in React and TypeScript.",
+        },
+      }),
+      res as unknown as NextApiResponse,
+    );
+
+    expect(res.status).toHaveBeenCalledWith(503);
+    expect(res.json).toHaveBeenCalledWith({
+      error: "The vacancy matcher has not been configured yet.",
+    });
   });
 });

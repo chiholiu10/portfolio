@@ -38,6 +38,42 @@ describe("request security", () => {
     ).toBe(false);
   });
 
+  it("allows the exact same-origin host without a production allowlist entry", () => {
+    process.env = {
+      ...process.env,
+      NODE_ENV: "production",
+    };
+    delete process.env.VACANCY_ALLOWED_ORIGINS;
+
+    expect(
+      isAllowedRequestOrigin(
+        request({
+          origin: "https://www.chiholiu.com",
+          host: "www.chiholiu.com",
+        }),
+        "VACANCY_ALLOWED_ORIGINS",
+      ),
+    ).toBe(true);
+    expect(
+      isAllowedRequestOrigin(
+        request({
+          origin: "https://attacker.example",
+          host: "www.chiholiu.com",
+        }),
+        "VACANCY_ALLOWED_ORIGINS",
+      ),
+    ).toBe(false);
+    expect(
+      isAllowedRequestOrigin(
+        request({
+          origin: "http://www.chiholiu.com",
+          host: "www.chiholiu.com",
+        }),
+        "VACANCY_ALLOWED_ORIGINS",
+      ),
+    ).toBe(false);
+  });
+
   it("rejects browser requests marked as cross-site", () => {
     expect(
       isAllowedRequestOrigin(

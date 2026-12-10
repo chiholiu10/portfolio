@@ -93,6 +93,52 @@ export const deploymentSecurityChecks = [
       }
     },
   },
+  {
+    name: "Vacancy matcher accepts a real same-origin request",
+    run: async ({ fetchResponse, target }) => {
+      const response = await fetchResponse(
+        new URL("/api/vacancy-match", target),
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            origin: target.origin,
+          },
+          body: JSON.stringify({
+            vacancy:
+              "Looking for a frontend developer experienced in React and TypeScript.",
+          }),
+        },
+      );
+      assert.ok(
+        response.status !== 403,
+        "same-origin vacancy request was rejected",
+      );
+      assert.equal(
+        response.status,
+        200,
+        `vacancy matcher returned ${response.status}`,
+      );
+      const payload = await response.json();
+      for (const field of [
+        "mode",
+        "requirements",
+        "requirementDetails",
+        "missing",
+        "matches",
+        "requirementAnalysis",
+      ]) {
+        assert.ok(
+          Object.prototype.hasOwnProperty.call(payload, field),
+          `vacancy response is missing ${field}`,
+        );
+      }
+      assert.ok(
+        ["ai", "keywords"].includes(payload.mode),
+        `invalid matcher mode: ${payload.mode}`,
+      );
+    },
+  },
 ];
 
 export const parseDeploymentTarget = (rawTarget) => {

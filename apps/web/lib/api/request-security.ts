@@ -18,10 +18,11 @@ export const isAllowedRequestOrigin = (
     const parsedOrigin = new URL(origin).origin;
     const allowed = configuredOrigins(environmentName);
     if (allowed.includes(parsedOrigin)) return true;
-    return (
-      process.env.NODE_ENV !== "production" &&
-      new URL(origin).host === request.headers.host
-    );
+    const requestHost = request.headers.host;
+    if (!requestHost) return false;
+    return process.env.NODE_ENV === "production"
+      ? parsedOrigin === new URL(`https://${requestHost}`).origin
+      : new URL(origin).host === requestHost;
   } catch {
     return false;
   }
