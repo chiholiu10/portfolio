@@ -78,7 +78,7 @@ async function assertMatch(url) {
 }
 try {
   docker("info", "--format", "{{.ServerVersion}}");
-  docker("build", "-f", "apps/matcher-api/Dockerfile", "-t", image, ".");
+  docker("build", "--pull", "-f", "apps/matcher-api/Dockerfile", "-t", image, ".");
   docker(
     "run",
     "-d",
