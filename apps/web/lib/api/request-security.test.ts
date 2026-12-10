@@ -50,6 +50,7 @@ describe("request security", () => {
         request({
           origin: "https://www.chiholiu.com",
           host: "www.chiholiu.com",
+          "sec-fetch-site": "cross-site",
         }),
         "VACANCY_ALLOWED_ORIGINS",
       ),

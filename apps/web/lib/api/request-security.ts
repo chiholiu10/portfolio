@@ -10,9 +10,9 @@ export const isAllowedRequestOrigin = (
   request: NextApiRequest,
   environmentName: string,
 ) => {
-  if (request.headers["sec-fetch-site"] === "cross-site") return false;
+  const isCrossSite = request.headers["sec-fetch-site"] === "cross-site";
   const origin = request.headers.origin;
-  if (!origin) return true;
+  if (!origin) return !isCrossSite;
 
   try {
     const parsedOrigin = new URL(origin).origin;
