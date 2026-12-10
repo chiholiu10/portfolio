@@ -381,9 +381,6 @@ jobs:
   container-security:
     name: 3F · Container security
     needs: changes
-    if: >-
-      needs.changes.outputs.matcher == 'true' ||
-      needs.changes.outputs.runtime == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -396,6 +393,7 @@ jobs:
       - name: Build matcher image from reviewed source
         run: >-
           docker build
+          --pull
           --file apps/matcher-api/Dockerfile
           --tag portfolio-matcher:${{ github.sha }}
           .
