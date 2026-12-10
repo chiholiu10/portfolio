@@ -38,6 +38,29 @@ describe("request security", () => {
     ).toBe(false);
   });
 
+  it("allows a configured origin when Fetch Metadata says cross-site", () => {
+    process.env.VACANCY_ALLOWED_ORIGINS = "https://www.chiholiu.com";
+
+    expect(
+      isAllowedRequestOrigin(
+        request({
+          origin: "https://www.chiholiu.com",
+          "sec-fetch-site": "cross-site",
+        }),
+        "VACANCY_ALLOWED_ORIGINS",
+      ),
+    ).toBe(true);
+    expect(
+      isAllowedRequestOrigin(
+        request({
+          origin: "https://attacker.example",
+          "sec-fetch-site": "cross-site",
+        }),
+        "VACANCY_ALLOWED_ORIGINS",
+      ),
+    ).toBe(false);
+  });
+
   it("allows the exact same-origin host without a production allowlist entry", () => {
     process.env = {
       ...process.env,
