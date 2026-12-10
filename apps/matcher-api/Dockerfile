@@ -4,7 +4,10 @@ COPY apps/matcher-api/requirements.txt ./
 # Security libraries intentionally follow the patched versions in the active Debian base repository.
 # hadolint ignore=DL3008
 RUN apt-get update \
+    && apt-get upgrade --yes --no-install-recommends \
     && apt-get install --yes --no-install-recommends \
+        libc-bin \
+        libc6 \
         libssl3t64 \
         libzstd1 \
         openssl \
