@@ -49,3 +49,4 @@ knowledge/*.md
 __pycache__/
 *.pyc
 .venv/
+.import_linter_cache/
