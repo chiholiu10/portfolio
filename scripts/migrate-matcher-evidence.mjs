@@ -2,7 +2,9 @@ import process from "node:process";
 import { readFileSync } from "node:fs";
 
 const taxonomy = JSON.parse(
-  readFileSync(new URL("../apps/matcher-api/taxonomy.json", import.meta.url)),
+  readFileSync(
+    new URL("../apps/matcher-api/matcher_api/taxonomy.json", import.meta.url),
+  ),
 );
 
 process.loadEnvFile("apps/web/.env");

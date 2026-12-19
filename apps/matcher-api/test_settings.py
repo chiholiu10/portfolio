@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from pydantic import ValidationError
 
-from settings import MatcherSettings, get_settings
+from matcher_api.settings import MatcherSettings, get_settings
 
 
 class MatcherSettingsTests(unittest.TestCase):

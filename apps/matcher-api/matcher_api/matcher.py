@@ -1,20 +1,30 @@
 """Public vacancy-matcher facade and evidence ranking."""
 
-from requirement_extractor import extract_requirements
-from taxonomy import (
+from typing import TypedDict
+
+from .contracts import MatchResult, Project, ProjectMatch, TransferableMatch
+from .extractors import RequirementExtractor
+from .requirement_extractor import build_requirement_extractor
+from .taxonomy import (
     SKILLS,
     TRANSFERABLE_EVIDENCE,
     detect_evidence_skills,
     detect_skills,
 )
-from vacancy_analysis import classify_requirements, normalize_vacancy
+from .vacancy_analysis import classify_requirements, normalize_vacancy
 
 __all__ = ["detect_evidence_skills", "detect_skills", "match_vacancy"]
 
 MAX_MATCHES = 3
 
 
-def _project_skills(project: dict) -> list[str]:
+class _RankedProject(TypedDict):
+    score: int
+    index: int
+    match: ProjectMatch
+
+
+def _project_skills(project: Project) -> list[str]:
     return list(
         dict.fromkeys(
             claim.get("skill")
@@ -26,7 +36,7 @@ def _project_skills(project: dict) -> list[str]:
 
 def _transferable_matches(
     requirements: list[str], exact: list[str], skills: list[str]
-) -> list[dict]:
+) -> list[TransferableMatch]:
     return [
         {"requirement": requirement, "evidenceSkill": evidence_skill}
         for requirement in requirements
@@ -36,7 +46,9 @@ def _transferable_matches(
     ]
 
 
-def _ranked_project(project: dict, requirements: list[str], index: int) -> dict | None:
+def _ranked_project(
+    project: Project, requirements: list[str], index: int
+) -> _RankedProject | None:
     skills = _project_skills(project)
     exact = [requirement for requirement in requirements if requirement in skills]
     transferable = _transferable_matches(requirements, exact, skills)
@@ -57,8 +69,8 @@ def _ranked_project(project: dict, requirements: list[str], index: int) -> dict 
 
 
 def _select_complementary_matches(
-    ranked: list[dict], requirements: list[str]
-) -> list[dict]:
+    ranked: list[_RankedProject], requirements: list[str]
+) -> list[ProjectMatch]:
     """Select strong cases while rewarding newly covered requirements."""
     selected = []
     uncovered = set(requirements)
@@ -80,14 +92,20 @@ def _select_complementary_matches(
     return selected
 
 
-def match_vacancy(vacancy: str, projects: list[dict]) -> dict:
+def match_vacancy(
+    vacancy: str,
+    projects: list[Project],
+    extractor: RequirementExtractor | None = None,
+) -> MatchResult:
     """Match vacancy requirements to explicitly verified project claims."""
     normalized_vacancy = normalize_vacancy(vacancy)
-    extracted_requirements, unclassified_tools, mode = extract_requirements(
+    extraction = (extractor or build_requirement_extractor()).extract(
         normalized_vacancy
     )
     requirement_details = classify_requirements(
-        normalized_vacancy, extracted_requirements, unclassified_tools
+        normalized_vacancy,
+        list(extraction.requirements),
+        list(extraction.unclassified_tools),
     )
     requirements = [item["name"] for item in requirement_details]
     ranked = [
@@ -98,7 +116,7 @@ def match_vacancy(vacancy: str, projects: list[dict]) -> dict:
     matches = _select_complementary_matches(ranked, requirements)
     supported = {skill for match in matches for skill in match["skills"]}
     return {
-        "mode": mode,
+        "mode": extraction.mode,
         "requirements": requirements,
         "requirementDetails": requirement_details,
         "missing": [skill for skill in requirements if skill not in supported],

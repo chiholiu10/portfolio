@@ -6,16 +6,18 @@ import logging
 import re
 import time
 import uuid
+from typing import cast
 
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from capacity import AnalysisCapacity, CapacityBusy
-from matcher import match_vacancy
-from request_context import request_id as current_request_id
-from settings import get_settings
+from .capacity import AnalysisCapacity, CapacityBusy
+from .contracts import Project as ProjectContract
+from .matcher import match_vacancy
+from .request_context import request_id as current_request_id
+from .settings import get_settings
 
 logger = logging.getLogger("matcher")
 capacity = AnalysisCapacity()
@@ -32,7 +34,7 @@ class EvidenceClaim(BaseModel):
     source: str = Field(pattern=r"^(contribution|technology|impact|result)$")
 
 
-class Project(BaseModel):
+class ProjectPayload(BaseModel):
     model_config = ConfigDict(strict=True)
     id: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=200)
     title: str = Field(max_length=1000)
@@ -43,7 +45,7 @@ class Project(BaseModel):
 class MatchRequest(BaseModel):
     model_config = ConfigDict(strict=True)
     vacancy: str = Field(min_length=40, max_length=8000)
-    projects: list[Project] = Field(max_length=100)
+    projects: list[ProjectPayload] = Field(max_length=100)
 
 
 def response(status_code, payload, retry_after=None):
@@ -134,7 +136,11 @@ async def match(request: Request):
     def analyse():
         with capacity.slot():
             return match_vacancy(
-                payload.vacancy, [project.model_dump() for project in payload.projects]
+                payload.vacancy,
+                [
+                    cast(ProjectContract, project.model_dump())
+                    for project in payload.projects
+                ],
             )
 
     try:

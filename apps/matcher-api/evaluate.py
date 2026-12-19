@@ -1,22 +1,20 @@
 """Evaluate matcher quality against human-reviewed, synthetic vacancies."""
+
 from __future__ import annotations
 
 import argparse
 import json
 import os
-from datetime import datetime, timezone
-from pathlib import Path
 import statistics
-import sys
 import time
+from datetime import UTC, datetime
+from pathlib import Path
 
+from developer_tool_benchmark import build_developer_tool_cases
+from matcher_api import match_vacancy
+from matcher_api.taxonomy import SKILLS
 
-ROOT = Path(__file__).resolve().parent.parent
-MATCHER_ROOT = ROOT / "apps" / "matcher-api"
-sys.path.insert(0, str(MATCHER_ROOT))
-
-from matcher import SKILLS, match_vacancy  # noqa: E402
-from developer_tool_benchmark import build_developer_tool_cases  # noqa: E402
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def load_json(path: Path):
@@ -47,11 +45,12 @@ def validate_dataset(cases: list[dict], projects: list[dict]) -> None:
         forbidden = set(case["forbiddenProjectIds"])
         unknown_projects = (expected | forbidden) - known_projects
         unknown_requirements = {
-            requirement for requirement in case["expectedRequirements"]
+            requirement
+            for requirement in case["expectedRequirements"]
             if requirement not in known_requirements
-            and not requirement.startswith((
-                "Seniority: ", "Experience: ", "Language: ", "Work arrangement: "
-            ))
+            and not requirement.startswith(
+                ("Seniority: ", "Experience: ", "Language: ", "Work arrangement: ")
+            )
         }
         if expected & forbidden:
             raise ValueError(
@@ -113,9 +112,7 @@ def evaluate(live: bool) -> dict:
         case_unsupported = 0
         for match in result["matches"]:
             project = projects_by_id[match["id"]]
-            supported_skills = {
-                claim["skill"] for claim in project.get("claims", [])
-            }
+            supported_skills = {claim["skill"] for claim in project.get("claims", [])}
             transferable = {
                 item["requirement"]: item["evidenceSkill"]
                 for item in match.get("transferableSkills", [])
@@ -179,7 +176,7 @@ def evaluate(live: bool) -> dict:
 
     return {
         "schemaVersion": 1,
-        "evaluatedAt": datetime.now(timezone.utc).isoformat(),
+        "evaluatedAt": datetime.now(UTC).isoformat(),
         "mode": next(iter(observed_modes)) if len(observed_modes) == 1 else "mixed",
         "cases": len(cases),
         **metrics,
@@ -221,9 +218,7 @@ def evaluate_developer_tools() -> dict:
         "toolPrecision": rounded(
             ratio(true_positives, true_positives + false_positives)
         ),
-        "toolRecall": rounded(
-            ratio(true_positives, true_positives + false_negatives)
-        ),
+        "toolRecall": rounded(ratio(true_positives, true_positives + false_negatives)),
         "forbiddenExtractions": forbidden_extractions,
         "caseResults": case_results,
     }
@@ -269,9 +264,7 @@ def print_developer_tool_summary(report: dict) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--live", action="store_true")
-    parser.add_argument(
-        "--output", default="evaluation/results/latest.json", type=Path
-    )
+    parser.add_argument("--output", default="evaluation/results/latest.json", type=Path)
     parser.add_argument("--check", action="store_true")
     arguments = parser.parse_args()
 
@@ -281,8 +274,7 @@ def main() -> int:
     benchmark_passed = (
         benchmark["toolPrecision"] >= thresholds["toolPrecision"]
         and benchmark["toolRecall"] >= thresholds["toolRecall"]
-        and benchmark["forbiddenExtractions"]
-        <= thresholds["forbiddenExtractions"]
+        and benchmark["forbiddenExtractions"] <= thresholds["forbiddenExtractions"]
     )
     report["developerToolBenchmark"] = benchmark
     report["passed"] = report["passed"] and benchmark_passed

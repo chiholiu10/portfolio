@@ -8,9 +8,9 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-import server
-from capacity import AnalysisCapacity
-from settings import get_settings
+from matcher_api import server
+from matcher_api.capacity import AnalysisCapacity
+from matcher_api.settings import get_settings
 
 PAYLOAD = {
     "vacancy": "Looking for a React and TypeScript frontend developer.",

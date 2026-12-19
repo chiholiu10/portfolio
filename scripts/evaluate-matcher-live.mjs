@@ -17,12 +17,11 @@ if (!existsSync(python)) {
 
 const result = spawnSync(
   python,
-  [
-    "scripts/evaluate-matcher.py",
-    "--live",
-    "--output",
-    ".matcher-evaluation-live.json",
-  ],
-  { cwd: root, env: process.env, stdio: "inherit" },
+  ["evaluate.py", "--live", "--output", ".matcher-evaluation-live.json"],
+  {
+    cwd: path.join(root, "apps/matcher-api"),
+    env: process.env,
+    stdio: "inherit",
+  },
 );
 process.exit(result.status ?? 1);

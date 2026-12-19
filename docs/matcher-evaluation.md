@@ -17,7 +17,7 @@ as unknown requirements.
 
 ## Shared taxonomy
 
-[`apps/matcher-api/taxonomy.json`](../apps/matcher-api/taxonomy.json) is the
+[`apps/matcher-api/matcher_api/taxonomy.json`](../apps/matcher-api/matcher_api/taxonomy.json) is the
 single language-neutral contract for supported skills, categories, vacancy
 patterns, evidence patterns and transferable evidence. Python uses vacancy
 patterns to extract explicit requirements. The Contentful evidence migration

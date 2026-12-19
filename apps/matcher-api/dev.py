@@ -9,11 +9,14 @@ import time
 
 def snapshot():
     return {
-        str(path): path.stat().st_mtime_ns for path in pathlib.Path(".").glob("*.py")
+        str(path): path.stat().st_mtime_ns
+        for path in pathlib.Path(".").rglob("*.py")
+        if ".venv" not in path.parts
     }
 
 
-process = subprocess.Popen([sys.executable, "server.py"])
+SERVER_COMMAND = [sys.executable, "-m", "matcher_api.server"]
+process = subprocess.Popen(SERVER_COMMAND)
 started = time.monotonic()
 failures = 0
 
@@ -48,7 +51,7 @@ try:
                 failures = failures + 1 if time.monotonic() - started < 5 else 0
                 # Avoid a rapid restart loop for missing dependencies or a persistent startup error.
                 time.sleep(min(5, 0.5 * (2 ** min(failures, 4))))
-            process = subprocess.Popen([sys.executable, "server.py"])
+            process = subprocess.Popen(SERVER_COMMAND)
             started = time.monotonic()
             state = current
 finally:

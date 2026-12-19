@@ -8,9 +8,11 @@ import time
 import urllib.error
 import urllib.request
 
-from request_context import request_id
-from settings import get_settings
-from taxonomy import SKILLS, detect_skills, prefer_specific_skills
+from .contracts import UnclassifiedTool
+from .extractors import ExtractionResult, RequirementExtractor
+from .request_context import request_id
+from .settings import MatcherSettings, get_settings
+from .taxonomy import SKILLS, detect_skills, prefer_specific_skills
 
 LOGGER = logging.getLogger("matcher")
 RETRYABLE_STATUS_CODES = frozenset((429, 502, 503, 504))
@@ -134,7 +136,7 @@ def _clean_tool_name(value: object) -> str:
     return cleaned
 
 
-def _parse_requirements(payload: dict) -> tuple[list[str], list[dict]]:
+def _parse_requirements(payload: dict) -> tuple[list[str], list[UnclassifiedTool]]:
     text = "".join(
         part.get("text", "") for part in payload["candidates"][0]["content"]["parts"]
     )
@@ -168,7 +170,7 @@ def _parse_requirements(payload: dict) -> tuple[list[str], list[dict]]:
     return prefer_specific_skills(list(dict.fromkeys(labels))), unique_unclassified
 
 
-def _fallback_unclassified(vacancy: str) -> list[dict]:
+def _fallback_unclassified(vacancy: str) -> list[UnclassifiedTool]:
     candidates = []
     for match in UNMAPPED_TOOL_CONTEXT.finditer(vacancy):
         source_text = _clean_requirement_text(match.group(0))
@@ -183,31 +185,67 @@ def _fallback_unclassified(vacancy: str) -> list[dict]:
     return list({item["name"].lower(): item for item in candidates}.values())[:20]
 
 
-def extract_requirements(vacancy: str) -> tuple[list[str], list[dict], str]:
-    """Extract explicit requirements; provider failure falls back safely."""
-    direct = detect_skills(vacancy)
-    settings = get_settings()
-    key = settings.gemini_api_key.get_secret_value() if settings.gemini_api_key else ""
-    model = settings.gemini_model
-    if not key:
-        return direct, _fallback_unclassified(vacancy), "keywords"
-    try:
-        provider_labels, unclassified = _parse_requirements(
-            _send_with_retry(_gemini_request(vacancy, key, model))
+class DeterministicRequirementExtractor:
+    """Extract requirements locally from the versioned taxonomy."""
+
+    def extract(self, vacancy: str) -> ExtractionResult:
+        return ExtractionResult(
+            requirements=tuple(detect_skills(vacancy)),
+            unclassified_tools=tuple(_fallback_unclassified(vacancy)),
+            mode="keywords",
         )
-        return (
-            list(dict.fromkeys((*direct, *provider_labels))),
-            unclassified,
-            "ai",
-        )
-    except (OSError, ValueError, KeyError, IndexError, TypeError) as error:
-        LOGGER.warning(
-            json.dumps(
-                {
-                    "event": "gemini_fallback",
-                    "category": type(error).__name__,
-                    "requestId": request_id.get(),
-                }
+
+
+class GeminiRequirementExtractor:
+    """Augment deterministic extraction with Gemini and fall back safely."""
+
+    def __init__(
+        self,
+        key: str,
+        model: str,
+        fallback: RequirementExtractor,
+    ) -> None:
+        self.key = key
+        self.model = model
+        self.fallback = fallback
+
+    def extract(self, vacancy: str) -> ExtractionResult:
+        deterministic = self.fallback.extract(vacancy)
+        try:
+            provider_labels, unclassified = _parse_requirements(
+                _send_with_retry(_gemini_request(vacancy, self.key, self.model))
             )
-        )
-        return direct, _fallback_unclassified(vacancy), "keywords"
+            return ExtractionResult(
+                requirements=tuple(
+                    dict.fromkeys((*deterministic.requirements, *provider_labels))
+                ),
+                unclassified_tools=tuple(unclassified),
+                mode="ai",
+            )
+        except (OSError, ValueError, KeyError, IndexError, TypeError) as error:
+            LOGGER.warning(
+                json.dumps(
+                    {
+                        "event": "gemini_fallback",
+                        "category": type(error).__name__,
+                        "requestId": request_id.get(),
+                    }
+                )
+            )
+            return deterministic
+
+
+def build_requirement_extractor(
+    settings: MatcherSettings | None = None,
+) -> RequirementExtractor:
+    """Create the configured extractor without leaking provider details upstream."""
+    resolved_settings = settings or get_settings()
+    fallback = DeterministicRequirementExtractor()
+    key = (
+        resolved_settings.gemini_api_key.get_secret_value()
+        if resolved_settings.gemini_api_key
+        else ""
+    )
+    if not key:
+        return fallback
+    return GeminiRequirementExtractor(key, resolved_settings.gemini_model, fallback)

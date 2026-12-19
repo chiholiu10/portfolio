@@ -3,7 +3,7 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
 
-from capacity import AnalysisCapacity, CapacityBusy
+from matcher_api.capacity import AnalysisCapacity, CapacityBusy
 
 
 class CapacityTests(unittest.TestCase):

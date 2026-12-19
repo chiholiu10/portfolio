@@ -4,12 +4,16 @@ import urllib.error
 import urllib.request
 from unittest.mock import Mock, patch
 
-from requirement_extractor import (
+from matcher_api.requirement_extractor import (
+    DeterministicRequirementExtractor,
+    GeminiRequirementExtractor,
     _fallback_unclassified,
     _parse_requirements,
     _retry_delay,
     _send_with_retry,
+    build_requirement_extractor,
 )
+from matcher_api.settings import MatcherSettings
 
 
 def provider_payload(requirements):
@@ -25,6 +29,18 @@ def provider_payload(requirements):
 
 
 class RequirementExtractorTests(unittest.TestCase):
+    def test_factory_uses_deterministic_extractor_without_provider_key(self):
+        extractor = build_requirement_extractor(MatcherSettings(gemini_api_key=None))
+
+        self.assertIsInstance(extractor, DeterministicRequirementExtractor)
+
+    def test_factory_keeps_gemini_behind_the_extractor_protocol(self):
+        extractor = build_requirement_extractor(
+            MatcherSettings(gemini_api_key="test-key")
+        )
+
+        self.assertIsInstance(extractor, GeminiRequirementExtractor)
+
     def test_keeps_only_unmapped_developer_tools(self):
         labels, unclassified = _parse_requirements(
             provider_payload(
@@ -93,7 +109,7 @@ class RequirementExtractorTests(unittest.TestCase):
 
         with (
             patch(
-                "requirement_extractor.urllib.request.urlopen",
+                "matcher_api.requirement_extractor.urllib.request.urlopen",
                 side_effect=error,
             ),
             self.assertRaises(urllib.error.HTTPError),
@@ -113,8 +129,8 @@ class RequirementExtractorTests(unittest.TestCase):
 
         self.assertEqual(_retry_delay(0, error), 8.0)
 
-    @patch("requirement_extractor.time.sleep")
-    @patch("requirement_extractor.random.uniform", return_value=0.05)
+    @patch("matcher_api.requirement_extractor.time.sleep")
+    @patch("matcher_api.requirement_extractor.random.uniform", return_value=0.05)
     def test_transient_network_failure_retries_with_backoff(self, _random, sleep):
         request = urllib.request.Request("https://example.test")
         response = Mock()
@@ -123,7 +139,7 @@ class RequirementExtractorTests(unittest.TestCase):
         response.read.return_value = b"{}"
 
         with patch(
-            "requirement_extractor.urllib.request.urlopen",
+            "matcher_api.requirement_extractor.urllib.request.urlopen",
             side_effect=[OSError("temporary"), response],
         ):
             self.assertEqual(_send_with_retry(request), {})

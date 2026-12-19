@@ -3,7 +3,8 @@
 import html
 import re
 
-from taxonomy import SKILL_CATEGORIES, SKILLS
+from .contracts import RequirementDetail, UnclassifiedTool
+from .taxonomy import SKILL_CATEGORIES, SKILLS
 
 NICE_TO_HAVE = re.compile(
     r"\b(?:nice[ -]to[ -]have|pré|preference|preferred|plus|bonus|advantage|wens|gewenst|bij voorkeur|zou mooi zijn)\b",
@@ -91,7 +92,7 @@ def requirement_priority(text: str, position: int, nearby: str, name: str) -> st
     return "context" if challenge >= 0 else "must-have"
 
 
-def _skill_details(vacancy: str, requirements: list[str]) -> list[dict]:
+def _skill_details(vacancy: str, requirements: list[str]) -> list[RequirementDetail]:
     details = []
     for name in requirements:
         matches = [
@@ -122,7 +123,9 @@ def _skill_details(vacancy: str, requirements: list[str]) -> list[dict]:
     return details
 
 
-def _constraint_details(vacancy: str, existing: list[dict]) -> list[dict]:
+def _constraint_details(
+    vacancy: str, existing: list[RequirementDetail]
+) -> list[RequirementDetail]:
     details = []
     existing_names = {item["name"].lower() for item in existing}
     for label, category, pattern in CONSTRAINT_PATTERNS:
@@ -152,7 +155,7 @@ def _constraint_details(vacancy: str, existing: list[dict]) -> list[dict]:
     return details
 
 
-def _work_arrangement_detail(vacancy: str) -> dict | None:
+def _work_arrangement_detail(vacancy: str) -> RequirementDetail | None:
     aliases = {"hybride": "hybrid", "op locatie": "on-site", "on site": "on-site"}
     arrangements = []
     for match in re.finditer(
@@ -180,8 +183,8 @@ def _work_arrangement_detail(vacancy: str) -> dict | None:
 def classify_requirements(
     vacancy: str,
     requirements: list[str],
-    unclassified_tools: list[dict] | None = None,
-) -> list[dict]:
+    unclassified_tools: list[UnclassifiedTool] | None = None,
+) -> list[RequirementDetail]:
     """Add category and priority metadata without inventing requirements."""
     details = _skill_details(vacancy, requirements)
     details.extend(_constraint_details(vacancy, details))

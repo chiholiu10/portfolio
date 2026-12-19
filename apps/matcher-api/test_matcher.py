@@ -1,10 +1,12 @@
 import os
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from matcher import detect_evidence_skills, detect_skills, match_vacancy
-from settings import get_settings
-from taxonomy import (
+from matcher_api import detect_evidence_skills, detect_skills, match_vacancy
+from matcher_api.extractors import ExtractionResult
+from matcher_api.requirement_extractor import DeterministicRequirementExtractor
+from matcher_api.settings import get_settings
+from matcher_api.taxonomy import (
     EVIDENCE_SKILLS,
     SKILL_CATEGORIES,
     SKILL_DEFINITIONS,
@@ -199,28 +201,22 @@ class MatcherTests(unittest.TestCase):
         self.assertIn("Work arrangement: hybrid", details)
         self.assertIn("Language: Dutch", details)
 
-    @patch(
-        "matcher.extract_requirements",
-        side_effect=lambda text: (detect_skills(text), [], "keywords"),
-    )
-    def test_does_not_treat_lead_yourself_as_seniority(self, _extract):
+    def test_does_not_treat_lead_yourself_as_seniority(self):
         result = match_vacancy(
             "Lead yourself and work in a hybrid, remote environment.",
             [],
+            DeterministicRequirementExtractor(),
         )
 
         names = [item["name"] for item in result["requirementDetails"]]
         self.assertNotIn("Seniority: Lead", names)
         self.assertEqual(names, ["Work arrangement: hybrid / remote"])
 
-    @patch(
-        "matcher.extract_requirements",
-        side_effect=lambda text: (detect_skills(text), [], "keywords"),
-    )
-    def test_classifies_dutch_profile_requirements_in_english(self, _extract):
+    def test_classifies_dutch_profile_requirements_in_english(self):
         result = match_vacancy(
             "Minimaal 8 jaar ervaring. Nederlands vereist. Hybride werken en thuiswerken.",
             [],
+            DeterministicRequirementExtractor(),
         )
 
         names = [item["name"] for item in result["requirementDetails"]]
@@ -228,14 +224,11 @@ class MatcherTests(unittest.TestCase):
         self.assertIn("Language: Dutch", names)
         self.assertIn("Work arrangement: hybrid / remote", names)
 
-    @patch(
-        "matcher.extract_requirements",
-        side_effect=lambda text: (detect_skills(text), [], "keywords"),
-    )
-    def test_does_not_treat_experience_upper_bound_as_minimum(self, _extract):
+    def test_does_not_treat_experience_upper_bound_as_minimum(self):
         result = match_vacancy(
             "3+ years of engineering experience, and less than 8 years.",
             [],
+            DeterministicRequirementExtractor(),
         )
 
         names = [item["name"] for item in result["requirementDetails"]]
@@ -356,11 +349,10 @@ class MatcherTests(unittest.TestCase):
             ["Gemini"],
         )
 
-    @patch(
-        "matcher.extract_requirements",
-        return_value=(
-            ["React"],
-            [
+    def test_keeps_unknown_developer_tools_for_manual_review(self):
+        extraction = ExtractionResult(
+            requirements=("React",),
+            unclassified_tools=(
                 {
                     "name": "Terraform",
                     "sourceText": "Experience with Terraform is required",
@@ -369,11 +361,11 @@ class MatcherTests(unittest.TestCase):
                     "name": "Datadog",
                     "sourceText": "Knowledge of Datadog monitoring",
                 },
-            ],
-            "ai",
-        ),
-    )
-    def test_keeps_unknown_developer_tools_for_manual_review(self, _extract):
+            ),
+            mode="ai",
+        )
+        extractor = Mock()
+        extractor.extract.return_value = extraction
         result = match_vacancy(
             """You'll bring
             - React experience
@@ -381,6 +373,7 @@ class MatcherTests(unittest.TestCase):
             - Knowledge of Datadog monitoring
             """,
             [project("react-case", "React case", ["React"])],
+            extractor,
         )
 
         unclassified = [
@@ -408,10 +401,10 @@ class ProviderRecoveryTests(unittest.TestCase):
         with (
             patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}),
             patch(
-                "requirement_extractor.urllib.request.urlopen",
+                "matcher_api.requirement_extractor.urllib.request.urlopen",
                 side_effect=OSError("offline"),
             ) as provider,
-            patch("requirement_extractor.time.sleep"),
+            patch("matcher_api.requirement_extractor.time.sleep"),
         ):
             result = match_vacancy(
                 "React TypeScript developer",
