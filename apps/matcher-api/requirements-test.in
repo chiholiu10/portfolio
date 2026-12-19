@@ -1,4 +1,4 @@
 -r requirements.in
 httpx2==2.18.1
 import-linter
-ruff==0.17.6
+ruff==0.17.7
