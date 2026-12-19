@@ -64,6 +64,35 @@ The matcher explains evidence instead of producing an unsupported suitability sc
 
 Role titles and broad soft skills are context rather than proof of a developer tool. Unknown tools remain visible for manual review. Raw vacancy text and documents are not persisted; optional analytics store aggregate outcome metadata only.
 
+### Python matcher architecture
+
+The private matcher is a Python package under `apps/matcher-api/matcher_api`. It is intentionally a small modular service rather than a distributed or fully layered system. Its modules have the following responsibilities:
+
+- `matcher_api/server.py`: FastAPI transport, authentication, request validation, capacity admission and response handling.
+- `matcher_api/matcher.py`: application orchestration and evidence ranking.
+- `matcher_api/contracts.py`: typed internal projects, requirements and result contracts.
+- `matcher_api/extractors.py`: provider-independent requirement-extraction interface.
+- `matcher_api/vacancy_analysis.py`: deterministic requirement classification and normalization.
+- `matcher_api/taxonomy.py`: canonical domain taxonomy and skill detection.
+- `matcher_api/requirement_extractor.py`: Gemini and deterministic extractor implementations, response validation and retries.
+- `matcher_api/settings.py`, `matcher_api/capacity.py` and `matcher_api/request_context.py`: runtime configuration and infrastructure concerns.
+
+Dependencies flow inward from transport to orchestration and domain logic:
+
+```text
+server
+  -> matcher
+       -> requirement_extractor -> settings, request_context, taxonomy
+       -> vacancy_analysis      -> taxonomy
+       -> taxonomy
+```
+
+Domain and analysis modules must not import `server`. The matcher depends on the `RequirementExtractor` protocol rather than Gemini directly. New HTTP or provider-specific behavior belongs at the service boundary; deterministic matching and classification must remain usable without FastAPI or Gemini. This keeps imports acyclic, makes provider behavior replaceable in tests and preserves keyword matching when the external AI provider is unavailable.
+
+Import Linter enforces these boundaries in CI through `yarn lint:python:imports`; Ruff and Pyright cover code quality and type safety separately.
+
+This modular-monolith decision favors a small deployment surface, explicit failure behavior and straightforward testing over additional abstraction. Reconsider the structure when the service gains multiple independent use cases, persistent storage, background jobs or separate owning teams. The rationale and dependency rules are recorded in [ADR-0001](docs/decisions/0001-python-matcher-modular-monolith.md).
+
 ### Mobile document upload
 
 The upload path accepts PDFs and common phone image formats, including JPEG, PNG, WebP, AVIF and HEIC/HEIF input. Images are decoded in the browser, resized to a maximum dimension of 2,048 pixels and encoded as JPEG before upload.
