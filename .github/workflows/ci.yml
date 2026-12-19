@@ -250,6 +250,9 @@ jobs:
       - name: Lint Python
         run: yarn lint:python
 
+      - name: Check Python import boundaries
+        run: yarn lint:python:imports
+
       - name: Typecheck Python
         run: yarn typecheck:python
 

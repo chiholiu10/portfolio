@@ -1,0 +1,47 @@
+[importlinter]
+root_package = matcher_api
+
+[importlinter:contract:domain-boundary]
+name = Domain and contracts do not depend on application, transport or infrastructure
+type = forbidden
+source_modules =
+    matcher_api.contracts
+    matcher_api.extractors
+    matcher_api.taxonomy
+    matcher_api.vacancy_analysis
+forbidden_modules =
+    matcher_api.capacity
+    matcher_api.matcher
+    matcher_api.request_context
+    matcher_api.requirement_extractor
+    matcher_api.server
+    matcher_api.settings
+
+[importlinter:contract:application-boundary]
+name = Application orchestration does not depend on transport
+type = forbidden
+source_modules =
+    matcher_api.matcher
+forbidden_modules =
+    matcher_api.server
+
+[importlinter:contract:provider-boundary]
+name = Provider adapter does not depend on application or transport
+type = forbidden
+source_modules =
+    matcher_api.requirement_extractor
+forbidden_modules =
+    matcher_api.matcher
+    matcher_api.server
+
+[importlinter:contract:infrastructure-boundary]
+name = Infrastructure helpers do not depend on application or transport
+type = forbidden
+source_modules =
+    matcher_api.capacity
+    matcher_api.request_context
+    matcher_api.settings
+forbidden_modules =
+    matcher_api.matcher
+    matcher_api.requirement_extractor
+    matcher_api.server
