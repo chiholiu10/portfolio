@@ -578,7 +578,7 @@ export const Portfolio = ({
           <PreviewDrawer
             role="dialog"
             aria-modal="true"
-            aria-label={`${previewProject.title} project preview`}
+            aria-label={`${previewProject.title} mobile project preview`}
           >
             <PreviewHeader>
               <p className="ui-p">{previewProject.title}</p>
