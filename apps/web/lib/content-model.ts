@@ -10,6 +10,7 @@ const imageUrl = z.url().refine((value) => {
 }, "Use an HTTPS image URL from an approved image host.");
 
 export const projectCaseStudySchema = z.object({
+  businessValue: z.string().trim().min(1).optional(),
   verifiedClaims: z
     .array(
       z.object({

@@ -110,9 +110,11 @@ const PreviewBackdrop = styled.button.attrs({
 const PreviewDrawer = styled.aside.attrs({ className: "ui-aside" })`
   box-sizing: border-box;
   width: min(720px, 70vw);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
   height: 100dvh;
   padding: 20px;
-  overflow-y: auto;
+  overflow: hidden;
   border-inline-start: 1px solid rgba(120, 167, 255, 0.24);
   background:
     radial-gradient(
@@ -139,10 +141,33 @@ const PreviewHeader = styled.div.attrs({ className: "ui-div" })`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  margin-bottom: 20px;
+  gap: 12px;
+  margin-bottom: 16px;
+  .preview-link {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    padding: 0 16px;
+    border-radius: 10px;
+    color: #fff;
+    background: var(--accent);
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .preview-link:focus-visible {
+    outline: 3px solid #91caff;
+    outline-offset: 3px;
+  }
 
   :where(.ui-p) {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     margin: 0;
     color: var(--text-heading);
     font-size: var(--font-small);
@@ -177,7 +202,7 @@ const PreviewClose = styled.button.attrs({
 const DesktopPreviewSurface = styled.div.attrs({ className: "ui-div" })`
   position: relative;
   width: 100%;
-  height: min(780px, calc(100dvh - 112px));
+  min-height: 0;
   margin: 0 auto;
   overflow: hidden;
   border: 1px solid rgba(120, 167, 255, 0.24);
@@ -296,21 +321,6 @@ const CasePreviewContent = styled.div.attrs({
     margin-bottom: 5px;
     color: var(--text-heading);
     font-size: 13px;
-  }
-
-  .preview-link {
-    display: inline-flex;
-    min-height: 44px;
-    align-items: center;
-    justify-content: center;
-    margin-top: 30px;
-    padding: 0 16px;
-    border-radius: 10px;
-    color: #fff;
-    background: var(--accent);
-    font-size: 13px;
-    font-weight: 700;
-    text-decoration: none;
   }
 `;
 
@@ -568,10 +578,16 @@ export const Portfolio = ({
           <PreviewDrawer
             role="dialog"
             aria-modal="true"
-            aria-label={`${previewProject.title} mobile project preview`}
+            aria-label={`${previewProject.title} project preview`}
           >
             <PreviewHeader>
               <p className="ui-p">{previewProject.title}</p>
+              <a
+                className="ui-a preview-link"
+                href={`/project/${previewProject.id}`}
+              >
+                Open full case study
+              </a>
               <PreviewClose
                 aria-label="Close project preview"
                 onClick={closePreview}
@@ -616,10 +632,20 @@ export const Portfolio = ({
                         </span>
                       ))}
                   </div>
-                  {!!previewProject.caseStudy.impact?.length && (
+                  {previewProject.caseStudy.businessValue && (
                     <section className="ui-section preview-section">
                       <h3 className="ui-h3 preview-section-title">
                         Business value
+                      </h3>
+                      <p className="ui-p preview-body">
+                        {previewProject.caseStudy.businessValue}
+                      </p>
+                    </section>
+                  )}
+                  {!!previewProject.caseStudy.impact?.length && (
+                    <section className="ui-section preview-section">
+                      <h3 className="ui-h3 preview-section-title">
+                        Project highlights
                       </h3>
                       <ul className="ui-ul preview-impact-list">
                         {previewProject.caseStudy.impact.map((item) => (
@@ -657,12 +683,6 @@ export const Portfolio = ({
                       </div>
                     </section>
                   )}
-                  <a
-                    className="ui-a preview-link"
-                    href={`/project/${previewProject.id}`}
-                  >
-                    Open full case study
-                  </a>
                 </article>
               </CasePreviewContent>
             </DesktopPreviewSurface>

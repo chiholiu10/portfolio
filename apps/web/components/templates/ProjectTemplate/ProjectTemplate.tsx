@@ -157,6 +157,12 @@ export function ProjectTemplate({ project }: ProjectTemplateProps) {
             />
           </ProjectVisual>
 
+          {caseStudy.businessValue && (
+            <ProjectSection>
+              <h2 className="ui-h2">Business value</h2>
+              <CaseText text={caseStudy.businessValue} />
+            </ProjectSection>
+          )}
           {!!caseStudy.impact?.length && (
             <ProjectSection
               id={
@@ -168,7 +174,7 @@ export function ProjectTemplate({ project }: ProjectTemplateProps) {
               <h2 className="ui-h2">
                 {project.id === "ai-vacancy-matcher"
                   ? "Evidence, evaluation and scope"
-                  : "Business value"}
+                  : "Project highlights"}
               </h2>
               <ImpactList>
                 {caseStudy.impact.map((item) => (
@@ -235,12 +241,14 @@ export function ProjectTemplate({ project }: ProjectTemplateProps) {
               </ArchitectureFigure>
             </ProjectArchitectureSection>
           )}
-          {!caseStudy.impact?.length && caseStudy.result && (
-            <ProjectSection>
-              <h2 className="ui-h2">Business value</h2>
-              <CaseText text={caseStudy.result} />
-            </ProjectSection>
-          )}
+          {!caseStudy.impact?.length &&
+            caseStudy.result &&
+            caseStudy.result !== caseStudy.businessValue && (
+              <ProjectSection>
+                <h2 className="ui-h2">Outcome</h2>
+                <CaseText text={caseStudy.result} />
+              </ProjectSection>
+            )}
           {caseStudy.overview && (
             <ProjectSection>
               <h2 className="ui-h2">Overview</h2>
